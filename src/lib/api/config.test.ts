@@ -1,34 +1,21 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { resolveBaseUrl } from './config';
 
-async function baseUrl(value?: string): Promise<string> {
-  vi.resetModules();
-  vi.unstubAllEnvs();
-  if (value !== undefined) vi.stubEnv('VITE_API_URL', value);
-  const { API_BASE_URL } = await import('./config');
-  return API_BASE_URL;
-}
-
+// The rule is tested as a pure function on purpose: `API_BASE_URL` reads
+// import.meta.env at import time, so asserting the fallback through the module
+// would depend on whatever VITE_API_URL the shell or CI job happens to export.
 describe('api base url', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.resetModules();
+  it('defaults to the local dev server', () => {
+    expect(resolveBaseUrl(undefined)).toBe('http://localhost:4000');
   });
 
-  it('defaults to the local dev server', async () => {
-    await expect(baseUrl()).resolves.toBe('http://localhost:4000');
+  it('keeps a plain origin and drops a trailing slash', () => {
+    expect(resolveBaseUrl('https://vault.example.com/')).toBe('https://vault.example.com');
   });
 
-  it('keeps a plain origin and drops a trailing slash', async () => {
-    await expect(baseUrl('https://vault.example.com/')).resolves.toBe('https://vault.example.com');
-  });
-
-  it('strips a trailing /api so the client never doubles the prefix', async () => {
-    await expect(baseUrl('/api')).resolves.toBe('');
-    await expect(baseUrl('https://vault.example.com/api')).resolves.toBe(
-      'https://vault.example.com',
-    );
-    await expect(baseUrl('https://vault.example.com/api/')).resolves.toBe(
-      'https://vault.example.com',
-    );
+  it('strips a trailing /api so the client never doubles the prefix', () => {
+    expect(resolveBaseUrl('/api')).toBe('');
+    expect(resolveBaseUrl('https://vault.example.com/api')).toBe('https://vault.example.com');
+    expect(resolveBaseUrl('https://vault.example.com/api/')).toBe('https://vault.example.com');
   });
 });
