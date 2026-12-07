@@ -8,3 +8,7 @@ Caddyfile
 LICENSE
 *.md
 .env.example
+# A standalone styled document, not source code: its CSS is hand-compacted to
+# one rule per line, and the HTML printer rewrites the whole file (985 -> 2300
+# lines). Formatting it would bury the content under a rewrite diff.
+docs/server-architecture.html
