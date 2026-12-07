@@ -76,7 +76,17 @@ const npmSteps = [
     skipIf: () => !process.env.TEST_DATABASE_URL,
     skipReason: 'no Postgres (set TEST_DATABASE_URL)',
   },
-  { name: 'build (client)', hard: true, scope: 'client', cwd: root, args: ['run', 'build'] },
+  {
+    name: 'build (client)',
+    hard: true,
+    scope: 'client',
+    cwd: root,
+    args: ['run', 'build'],
+    // The bundle bakes VITE_API_URL in at build time; give it an origin that is
+    // not the localhost fallback, so a broken substitution fails here. Build
+    // only — see run().
+    env: { VITE_API_URL: 'https://vault.example.com' },
+  },
   { name: 'depcruise', hard: false, scope: 'client', cwd: root, args: ['run', 'depcruise'] },
   { name: 'audit (root)', hard: false, scope: 'client', cwd: root, args: ['audit'] },
   { name: 'audit (server)', hard: false, scope: 'server', cwd: server, args: ['audit'] },
@@ -156,9 +166,18 @@ const securitySteps = [
   },
 ];
 
-function run(cwd, args) {
+// A step's `env` is merged over the inherited environment. Keep it narrow:
+// Vitest builds import.meta.env from process.env, so a job-wide VITE_* value
+// makes any test of the unset-env fallback fail for a reason that has nothing
+// to do with the code under test.
+function run(cwd, args, env) {
   const cmd = `npm ${args.map((a) => `"${a}"`).join(' ')}`;
-  return spawnSync(cmd, { cwd, encoding: 'utf8', shell: true });
+  return spawnSync(cmd, {
+    cwd,
+    encoding: 'utf8',
+    shell: true,
+    env: env ? { ...process.env, ...env } : process.env,
+  });
 }
 
 function tail(text, n = 30) {
@@ -178,7 +197,7 @@ for (const step of npmSteps) {
     results.push({ name: step.name, status: 'skip' });
     continue;
   }
-  const res = run(step.cwd, step.args);
+  const res = run(step.cwd, step.args, step.env);
   const ok = res.status === 0;
   const status = ok ? 'pass' : step.hard ? 'fail' : 'warn';
   console.log(`\n[${status}] ${step.name}`);
