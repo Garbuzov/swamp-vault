@@ -73,7 +73,7 @@ copy, not credentials.
   `scripts/quality.mjs`.
 - `npm outdated` for freshness; treat major bumps (e.g. TypeScript 7) as a
   separate, reviewed decision, not a routine update.
-- GitHub Actions are referenced by major tag (`@v4`), not by commit SHA. Pinning
+- GitHub Actions are referenced by major tag (`@v7`), not by commit SHA. Pinning
   to SHAs is stronger against a moved tag, but without an automated updater it
   turns every action bump into manual work. Revisit if the workflows start
   handling secrets.
