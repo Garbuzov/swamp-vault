@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 520" role="img" aria-labelledby="df-title df-desc" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="df-title">Zero-knowledge: путь секрета</title>
+  <desc id="df-desc">Браузер выводит ключ и запечатывает записи; сервер хранит только шифртекст и не может его расшифровать.</desc>
+  <style>
+    .bg { fill: #0b0f0a; }
+    .zone { fill: #8a9a5b; fill-opacity: 0.03; stroke: #8a9a5b; stroke-opacity: 0.10; stroke-width: 1; }
+    .node { fill: #161c13; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .chip { fill: #1d2418; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .callout-lime { fill: #daf7a6; fill-opacity: 0.10; stroke: #daf7a6; stroke-opacity: 0.35; stroke-width: 1; }
+    .t { fill: #e8eae4; font-size: 15px; font-weight: 600; }
+    .s { fill: #a8b098; font-size: 12px; }
+    .m { fill: #80926e; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .lbl { fill: #80926e; font-size: 10.5px; font-weight: 600; letter-spacing: 1.2px; }
+    .callout-t { fill: #e8eae4; font-size: 12.5px; font-weight: 600; }
+    .link { stroke: #80926e; stroke-width: 1.5; fill: none; }
+    .link-accent { stroke: #8a9a5b; stroke-width: 1.8; fill: none; }
+    .mask { fill: #0b0f0a; }
+  </style>
+  <rect class="bg" x="0" y="0" width="980" height="520"/>
+  <rect class="zone" x="32" y="32" width="536" height="456" rx="12"/>
+  <rect class="zone" x="596" y="32" width="352" height="456" rx="12"/>
+
+  <text class="lbl" x="56" y="58">БРАУЗЕР</text>
+  <text class="lbl" x="620" y="58">СЕРВЕР</text>
+  <text class="lbl" x="582" y="24" text-anchor="middle">ГРАНИЦА ДОВЕРИЯ</text>
+  <line x1="582" y1="40" x2="582" y2="330" stroke="#8a9a5b" stroke-opacity="0.22" stroke-dasharray="4 5"/>
+  <line x1="582" y1="400" x2="582" y2="488" stroke="#8a9a5b" stroke-opacity="0.22" stroke-dasharray="4 5"/>
+
+  <defs>
+    <marker id="df-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#80926e"/>
+    </marker>
+    <marker id="df-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#8a9a5b"/>
+    </marker>
+  </defs>
+
+  <line class="link" x1="184" y1="140" x2="184" y2="164" marker-end="url(#df-arrow)"/>
+  <line class="link" x1="184" y1="224" x2="184" y2="248" marker-end="url(#df-arrow)"/>
+  <line class="link" x1="184" y1="308" x2="184" y2="336" marker-end="url(#df-arrow)"/>
+  <line class="link-accent" x1="304" y1="366" x2="336" y2="366" marker-end="url(#df-arrow-accent)"/>
+  <line class="link-accent" x1="536" y1="366" x2="620" y2="366" marker-end="url(#df-arrow-accent)"/>
+
+  <rect class="mask" x="540" y="338" width="76" height="16"/>
+  <text class="m" x="578" y="350" text-anchor="middle">{nonce, ct}</text>
+
+  <rect class="node" x="64" y="76" width="240" height="64" rx="8"/>
+  <text class="t" x="88" y="108">Мастер-пароль</text>
+  <text class="s" x="88" y="130">вводится в браузере</text>
+
+  <rect class="node" x="64" y="164" width="240" height="60" rx="8"/>
+  <text class="t" x="88" y="192">Argon2id</text>
+  <text class="m" x="88" y="212">salt · 64 MiB · 3 итерации</text>
+
+  <rect class="node" x="64" y="248" width="240" height="60" rx="8"/>
+  <text class="t" x="88" y="276">masterKey</text>
+  <text class="m" x="88" y="294">32 байта · в памяти</text>
+
+  <rect class="node" x="64" y="336" width="240" height="60" rx="8"/>
+  <text class="t" x="88" y="364">Случайный DEK</text>
+  <text class="s" x="88" y="384">свой на запись</text>
+
+  <rect class="node" x="336" y="336" width="200" height="60" rx="8"/>
+  <text class="t" x="356" y="364">AES-256-GCM</text>
+  <text class="m" x="356" y="384">запечатывает payload</text>
+
+  <line x1="304" y1="278" x2="324" y2="278" stroke="#daf7a6" stroke-opacity="0.35" stroke-width="1"/>
+  <rect class="callout-lime" x="324" y="256" width="216" height="44" rx="8"/>
+  <circle cx="346" cy="278" r="4" fill="#daf7a6"/>
+  <text class="callout-t" x="360" y="283">не уходит на сервер</text>
+
+  <text class="lbl" x="64" y="420">ПРОВЕРЕНО</text>
+  <text class="s" x="64" y="440">RSA / ECDH / ECDSA / Ed25519 в схеме нет:</text>
+  <text class="s" x="64" y="458">ключи выводятся из Argon2id и не транспортируются</text>
+
+  <rect class="node" x="620" y="300" width="312" height="160" rx="8"/>
+  <text class="t" x="644" y="332">Хранилище блобов</text>
+  <text class="s" x="644" y="354">только непрозрачные записи</text>
+  <rect class="chip" x="644" y="372" width="140" height="36" rx="6"/>
+  <text class="m" x="664" y="395">wrappedKey</text>
+  <rect class="chip" x="800" y="372" width="112" height="36" rx="6"/>
+  <text class="m" x="820" y="395">payload</text>
+  <text class="s" x="644" y="442">не прочитает · не выведет ключи</text>
+</svg>

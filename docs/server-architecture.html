@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Swamp Vault: как устроен сервер</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper: #0b0f0a;
+      --paper-2: #10150e;
+      --surface: #161c13;
+      --raised: #1d2418;
+      --ink: #e8eae4;
+      --muted: #a8b098;
+      --soft: #80926e;
+      --accent: #8a9a5b;
+      --accent-tint: rgba(138, 154, 91, 0.14);
+      --link: #7fa8a0;
+      --rule: rgba(232, 234, 228, 0.12);
+      --rule-2: rgba(232, 234, 228, 0.24);
+      --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace;
+      --content: 1040px;
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      padding: 72px 32px 96px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .frame { max-width: var(--content); margin: 0 auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(40px, 5vw, 64px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin: 14px 0 18px;
+      max-width: 820px;
+    }
+
+    .lede {
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    section { margin-top: 72px; }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 28px 0 8px;
+      color: var(--ink);
+    }
+
+    p { max-width: 780px; color: var(--muted); margin: 12px 0; }
+    p.wide { max-width: none; }
+    strong { color: var(--ink); font-weight: 600; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      color: #cdd9ba;
+      background: rgba(138, 154, 91, 0.10);
+      border: 1px solid rgba(138, 154, 91, 0.18);
+      border-radius: 4px;
+      padding: 1px 5px;
+      overflow-wrap: anywhere;
+    }
+
+    a { color: var(--link); text-decoration: none; border-bottom: 1px solid rgba(127, 168, 160, 0.35); }
+    a:hover { border-bottom-color: var(--link); }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 0.9fr;
+      gap: 16px;
+      margin: 28px 0 8px;
+    }
+    .card {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .card .eyebrow { font-size: 9px; letter-spacing: 0.16em; }
+    .card h3 { margin: 8px 0 6px; font-size: 14px; }
+    .card p { font-size: 13px; line-height: 1.55; margin: 0; }
+
+    .figure { margin: 32px 0 6px; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg.diagram {
+      width: 100%;
+      min-width: 960px;
+      display: block;
+      border-radius: 8px;
+    }
+    .caption {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--soft);
+      max-width: 780px;
+      margin-top: 14px;
+      padding-left: 12px;
+      border-left: 1px solid var(--rule-2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin: 22px 0 8px;
+    }
+    th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--soft);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--rule-2);
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--rule);
+      color: var(--muted);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    td:first-child {
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    td code { background: none; border: none; padding: 0; color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    table.hooks td:nth-child(2) { width: 168px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+
+    ol.steps {
+      counter-reset: step;
+      list-style: none;
+      margin: 18px 0 8px;
+      max-width: 820px;
+    }
+    ol.steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 10px 0 10px 44px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--rule);
+    }
+    ol.steps li:last-child { border-bottom: none; }
+    ol.steps li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+    ol.steps li strong { color: var(--ink); }
+
+    ul.notes { list-style: none; margin: 16px 0 8px; max-width: 860px; }
+    ul.notes li {
+      position: relative;
+      padding: 9px 0 9px 22px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--rule);
+    }
+    ul.notes li:last-child { border-bottom: none; }
+    ul.notes li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 19px;
+      width: 8px;
+      height: 1px;
+      background: var(--soft);
+    }
+
+    .verdict {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      padding: 1px 8px;
+      margin-left: 8px;
+      border: 1px solid;
+      white-space: nowrap;
+      vertical-align: 1px;
+    }
+    .verdict--fix {
+      color: #dfe8c6;
+      background: rgba(138, 154, 91, 0.16);
+      border-color: rgba(138, 154, 91, 0.55);
+    }
+    .verdict--design {
+      color: var(--link);
+      background: rgba(127, 168, 160, 0.12);
+      border-color: rgba(127, 168, 160, 0.42);
+    }
+    p.verdict-legend { margin: 12px 0 0; font-size: 13px; }
+
+    .callout {
+      margin: 28px 0 8px;
+      padding: 18px 22px;
+      border: 1px solid var(--rule-2);
+      border-left: 2px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      background: rgba(138, 154, 91, 0.05);
+      max-width: 820px;
+    }
+    .callout p { margin: 0; font-size: 14px; }
+
+    footer {
+      margin-top: 88px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 820px) {
+      body { padding: 40px 20px 64px; }
+      .cards { grid-template-columns: 1fr; }
+      h2 { font-size: 28px; }
+      table { min-width: 680px; }
+    }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg.diagram { min-width: 0; }
+      body { background: #fff; color: #111; }
+    }
+  </style>
+</head>
+<body>
+<div class="frame">
+
+  <p class="eyebrow">swamp-vault / server</p>
+  <h1>Как устроен сервер</h1>
+  <p class="lede">
+    Три процесса, девятнадцать файлов и один инвариант: сервер хранит конверты,
+    но никогда не видит ключей. Ниже - карта того, что где выполняется, в каком
+    порядке срабатывают хуки Fastify и за что отвечает каждая таблица.
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <p class="eyebrow">Браузер</p>
+      <h3>Шифрует и владеет ключом</h3>
+      <p>Argon2id превращает мастер-пароль в ключ, AES-256-GCM запечатывает запись. Наружу уходят только nonce и шифротекст.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">Fastify</p>
+      <h3>Слепой blob-store</h3>
+      <p>Аутентификация, CSRF, лимиты и SQL. Не содержит ни одной строки криптографии и не умеет отличить пароль от заметки.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">PostgreSQL</p>
+      <h3>Конверты и метаданные</h3>
+      <p>Четыре таблицы. Тело записи - <code>jsonb</code>, время - в колонках, удаление пользователя каскадное.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>Кто где работает</h2>
+    <p>
+      Раскладка - три контейнера, как в <a href="../docker-compose.yml">docker-compose.yml</a>
+      (здесь это шаблон, боевые копии - в ops-репозитории):
+      <code>caddy</code> на 80/443, <code>server</code> на 4000 и <code>postgres</code> на 5432.
+      Caddy отдаёт собранный SPA из <code>dist/</code> и проксирует <code>/api/*</code> и
+      <code>/healthz</code> в Fastify, поэтому браузер видит один origin. Для cookie это важно:
+      сессионная cookie остаётся same-site, а CORS в реальном трафике не участвует.
+      В dev-режиме вместо Caddy работает Vite на 3000, а API - на 4000: тогда CORS
+      действительно нужен, и <code>CORS_ORIGIN</code> указывает на <code>http://localhost:3000</code>.
+    </p>
+    <p>
+      У Caddy две работы, которые не видны в коде сервера: TLS-сертификат и заголовки
+      безопасности для статики. Content-Security-Policy живёт в <a href="../Caddyfile">Caddyfile</a>,
+      а не в Fastify: <code>@fastify/helmet</code> регистрируется с <code>contentSecurityPolicy: false</code>,
+      потому что процесс отдаёт только JSON. Это значит, что при обходе Caddy (например,
+      при прямом открытии порта 4000) страница останется без CSP - защита стоит на edge, не в приложении.
+    </p>
+    <p>
+      <code>TRUST_PROXY</code> - не косметическая настройка. Если порт 4000 опубликован напрямую и
+      флаг включён, клиент подделает <code>X-Forwarded-For</code> и обойдёт лимит логинов. Поэтому
+      шаблон compose ставит <code>false</code>, а конфигурация за Caddy - <code>true</code>.
+    </p>
+
+    <div class="figure" id="fig-topology">
+      <div class="diagram-container">
+        <svg class="diagram" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="topology-title topology-desc">
+          <title id="topology-title">Топология Swamp Vault</title>
+          <desc id="topology-desc">Браузер обращается по HTTPS к Caddy, Caddy проксирует API в Fastify, Fastify читает и пишет в PostgreSQL и отдельно спрашивает HIBP по пятисимвольному префиксу.</desc>
+          <style>
+            .nt { font-family: 'Geist', sans-serif; font-size: 12px; font-weight: 600; fill: #e8eae4; text-anchor: middle; }
+            .st { font-family: 'Geist Mono', monospace; font-size: 9px; fill: #a8b098; text-anchor: middle; }
+            .tg { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; text-anchor: middle; letter-spacing: 0.08em; }
+            .al { font-family: 'Geist Mono', monospace; font-size: 8px; fill: #a8b098; text-anchor: middle; letter-spacing: 0.08em; }
+            .zn { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; text-anchor: middle; letter-spacing: 0.14em; }
+            .cl { font-family: 'Instrument Serif', 'Noto Serif', serif; font-style: italic; font-size: 14px; fill: #80926e; }
+            .lg { font-family: 'Geist', sans-serif; font-size: 8.5px; fill: #a8b098; }
+            .le { font-family: 'Geist Mono', monospace; font-size: 8px; fill: #80926e; letter-spacing: 0.14em; }
+          </style>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a8b098"/></marker>
+            <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a9a5b"/></marker>
+            <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7fa8a0"/></marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#0b0f0a"/>
+
+          <!-- zone -->
+          <rect x="224" y="148" width="608" height="180" rx="8" fill="rgba(232,234,228,0.02)" stroke="rgba(232,234,228,0.10)" stroke-width="0.8"/>
+          <rect x="232" y="152" width="196" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="330" y="161" class="zn">DOCKER NETWORK · SAME ORIGIN</text>
+
+          <!-- arrows -->
+          <line x1="200" y1="248" x2="240" y2="248" stroke="#7fa8a0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+          <line x1="392" y1="248" x2="432" y2="248" stroke="#7fa8a0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+          <line x1="608" y1="248" x2="648" y2="248" stroke="#a8b098" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="520" y1="296" x2="520" y2="376" stroke="#a8b098" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+          <rect x="202" y="228" width="36" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="220" y="237" class="al">HTTPS</text>
+          <rect x="394" y="228" width="36" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="412" y="237" class="al">/API/*</text>
+          <rect x="612" y="228" width="32" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="628" y="237" class="al">SQL</text>
+          <rect x="528" y="320" width="52" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="554" y="329" class="al">PREFIX</text>
+
+          <!-- browser -->
+          <rect x="40" y="216" width="160" height="80" rx="6" fill="#0b0f0a"/>
+          <rect x="40" y="216" width="160" height="80" rx="6" fill="rgba(168,176,152,0.10)" stroke="#80926e" stroke-width="1"/>
+          <rect x="48" y="224" width="40" height="12" rx="2" fill="transparent" stroke="rgba(128,146,110,0.40)" stroke-width="0.8"/>
+          <text x="68" y="233" class="tg">CLIENT</text>
+          <text x="120" y="262" class="nt">Браузер · SPA</text>
+          <text x="120" y="278" class="st">React · WebCrypto</text>
+
+          <!-- caddy -->
+          <rect x="240" y="216" width="152" height="80" rx="6" fill="#0b0f0a"/>
+          <rect x="240" y="216" width="152" height="80" rx="6" fill="#161c13" stroke="rgba(232,234,228,0.55)" stroke-width="1"/>
+          <rect x="248" y="224" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="268" y="233" class="tg">EDGE</text>
+          <text x="316" y="262" class="nt">Caddy</text>
+          <text x="316" y="278" class="st">TLS · dist/ · proxy</text>
+
+          <!-- fastify (focal) -->
+          <rect x="432" y="216" width="176" height="80" rx="6" fill="#0b0f0a"/>
+          <rect x="432" y="216" width="176" height="80" rx="6" fill="rgba(138,154,91,0.14)" stroke="#8a9a5b" stroke-width="1.2"/>
+          <rect x="440" y="224" width="36" height="12" rx="2" fill="transparent" stroke="rgba(138,154,91,0.55)" stroke-width="0.8"/>
+          <text x="458" y="233" class="tg" style="fill:#8a9a5b">API</text>
+          <text x="520" y="262" class="nt">Fastify 5</text>
+          <text x="520" y="278" class="st">node src/index.ts · :4000</text>
+
+          <!-- postgres -->
+          <rect x="648" y="216" width="160" height="80" rx="6" fill="#0b0f0a"/>
+          <rect x="648" y="216" width="160" height="80" rx="6" fill="rgba(232,234,228,0.05)" stroke="#a8b098" stroke-width="1"/>
+          <rect x="656" y="224" width="32" height="12" rx="2" fill="transparent" stroke="rgba(168,176,152,0.45)" stroke-width="0.8"/>
+          <text x="672" y="233" class="tg">DB</text>
+          <text x="728" y="262" class="nt">PostgreSQL 18</text>
+          <text x="728" y="278" class="st">users · meta · records</text>
+
+          <!-- hibp -->
+          <rect x="432" y="376" width="176" height="72" rx="6" fill="#0b0f0a"/>
+          <rect x="432" y="376" width="176" height="72" rx="6" fill="rgba(232,234,228,0.03)" stroke="rgba(232,234,228,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+          <rect x="440" y="384" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.22)" stroke-width="0.8"/>
+          <text x="456" y="393" class="tg">EXT</text>
+          <text x="520" y="418" class="nt">HIBP</text>
+          <text x="520" y="434" class="st">api.pwnedpasswords.com</text>
+
+          <!-- callouts -->
+          <text x="40" y="204" class="cl">мастер-пароль остаётся здесь</text>
+          <text x="648" y="318" class="cl">только шифротекст</text>
+
+          <!-- legend -->
+          <line x1="40" y1="520" x2="920" y2="520" stroke="rgba(232,234,228,0.10)" stroke-width="0.8"/>
+          <text x="40" y="536" class="le">LEGEND</text>
+
+          <rect x="40" y="556" width="14" height="10" rx="2" fill="rgba(168,176,152,0.16)" stroke="#80926e" stroke-width="1"/>
+          <text x="62" y="565" class="lg">Клиент</text>
+
+          <rect x="216" y="556" width="14" height="10" rx="2" fill="#161c13" stroke="rgba(232,234,228,0.55)" stroke-width="1"/>
+          <text x="238" y="565" class="lg">Backend</text>
+
+          <rect x="392" y="556" width="14" height="10" rx="2" fill="rgba(232,234,228,0.05)" stroke="#a8b098" stroke-width="1"/>
+          <text x="414" y="565" class="lg">Хранилище</text>
+
+          <rect x="568" y="556" width="14" height="10" rx="2" fill="rgba(232,234,228,0.03)" stroke="rgba(232,234,228,0.30)" stroke-width="1"/>
+          <text x="590" y="565" class="lg">Внешний сервис</text>
+
+          <line x1="744" y1="561" x2="776" y2="561" stroke="#a8b098" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+          <text x="786" y="565" class="lg">необязательный вызов</text>
+        </svg>
+      </div>
+      <p class="caption">
+        Рис. 1. Три процесса. Пунктир вниз - единственный внешний вызов, и он уносит
+        только пять hex-символов SHA-1. Граница зоны - сеть compose, а не граница доверия:
+        настоящая граница проходит по браузеру, где остаются ключи.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Старт процесса</h2>
+    <p>
+      <a href="../server/src/index.ts">index.ts</a> - композиционный корень: он ничего не
+      маршрутизирует, только собирает зависимости в правильном порядке. Node 24 исполняет
+      TypeScript напрямую (type stripping), поэтому сборки у сервера нет - только
+      <code>node src/index.ts</code>. В Docker образ копирует один <code>src</code> и
+      запускается от пользователя <code>node</code>.
+    </p>
+    <ol class="steps">
+      <li><strong>loadConfig()</strong> - читает env. Обязательны только <code>DATABASE_URL</code> и <code>VAULT_PASSWORD</code>; остальное имеет дефолты. Пустой <code>SESSION_SECRET</code> трактуется как «не задан».</li>
+      <li><strong>createPool()</strong> - <code>pg.Pool</code> на 10 соединений, таймаут подключения 5 с. Пул один на процесс и передаётся во все маршруты.</li>
+      <li><strong>runMigrations()</strong> - выполняет <a href="../server/src/schema.sql">schema.sql</a> целиком. Это идемпотентный <code>create table if not exists</code>, а не версионированные миграции.</li>
+      <li><strong>Bootstrap</strong> - если <code>users</code> пуста, создаёт <code>VAULT_USER</code> с scrypt-хешем <code>VAULT_PASSWORD</code>. Пароль бутстрапа не проверяется на минимальную длину.</li>
+      <li><strong>buildApp()</strong> - собирает Fastify: плагины, глобальные хуки, <code>/healthz</code>, ключ подписи сессий и три плагина маршрутов.</li>
+      <li><strong>listen()</strong> - <code>PORT</code>/<code>HOST</code>, затем <code>SIGINT</code>/<code>SIGTERM</code> закрывают приложение и пул, не обрывая запросы.</li>
+    </ol>
+    <p>
+      Ключ подписи сессий берётся из <code>SESSION_SECRET</code>, а если переменной нет -
+      из таблицы <code>app_settings</code>: первый boot генерирует 32 случайных байта и
+      записывает их. Гонка двух процессов решается <code>on conflict do nothing</code> и
+      повторным чтением, поэтому все реплики, делящие БД, подписывают одинаково.
+    </p>
+  </section>
+
+  <section>
+    <h2>Сборка Fastify и порядок хуков</h2>
+    <p>
+      <a href="../server/src/app.ts">app.ts</a> - единственное место, где известны все
+      части сразу. Плагины регистрируются в порядке, который и задаёт очерёдность
+      обработки запроса: глобальные <code>onRequest</code>-хуки выполняются в порядке
+      регистрации, а хуки, добавленные внутри плагина маршрутов, - только для его
+      собственных маршрутов.
+    </p>
+
+    <div class="table-wrap">
+    <table class="hooks">
+      <thead>
+        <tr><th>Шаг</th><th>Где</th><th>Что делает</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1. CORS</td><td>app.ts</td><td>Отвечает на preflight, ставит <code>Access-Control-Allow-Origin</code> и разрешает cookie. В same-origin деплое не срабатывает.</td></tr>
+        <tr><td>2. CSRF</td><td>csrf-guard.ts</td><td>Для POST/PUT/DELETE сверяет cookie <code>vault_csrf</code> с заголовком <code>x-csrf-token</code>. Пропускает GET/HEAD/OPTIONS, login/register/logout и запросы без сессии.</td></tr>
+        <tr><td>3. Session</td><td>session-guard.ts</td><td>Только в плагинах vault и password-check: проверяет HMAC, читает пользователя из БД, сверяет <code>session_epoch</code> и кладёт <code>request.userId</code>.</td></tr>
+        <tr><td>4. Схема</td><td>routes/*.ts</td><td>JSON Schema через Ajv: типы, <code>additionalProperties: false</code>, максимальные длины. Ошибка - 400 до обработчика.</td></tr>
+        <tr><td>5. Обработчик</td><td>routes/*.ts</td><td>Вызывает <code>repo</code>/<code>users</code>/<code>hibp</code>. Только здесь появляется бизнес-логика.</td></tr>
+        <tr><td>6. onSend</td><td>app.ts</td><td>Ставит <code>Cache-Control: no-store</code> на каждый ответ, включая ошибки.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>
+      Важное следствие: CSRF проверяется раньше сессии. Это безопасно, потому что запрос
+      без сессионной cookie пропускается и всё равно получит 401 от guard. Auth-маршруты
+      живут без <code>sessionGuard</code>: те из них, кому нужен пользователь
+      (<code>password</code>, <code>account</code>), разрешают его в обработчике, а
+      login и register должны быть доступны без сессии.
+    </p>
+  </section>
+
+  <section>
+    <h2>Вход и сессия</h2>
+    <p>
+      Пароль сервиса - это не мастер-пароль. Он хешируется scrypt (N=2^17, r=8, p=1,
+      около 128 МиБ памяти на вычисление) и хранится строкой
+      <code>scrypt$N$r$p$salt$hash</code>: параметры зашиты в саму строку, поэтому их
+      можно поднять, не ломая старые записи. При логине для несуществующего пользователя
+      всё равно считается хеш от <code>DUMMY_HASH</code>, чтобы время ответа не выдавало,
+      существует ли имя.
+    </p>
+    <p>
+      Сессия - не строка в БД, а подписанный токен
+      <code>userId.epoch.expiresAt.hmac</code> в HttpOnly cookie. <code>userId</code> и
+      <code>epoch</code> - base64url без точек, поэтому разбор по точке однозначен.
+      Подпись - HMAC-SHA256, сравнение - <code>timingSafeEqual</code>. Проверка сессии
+      делает один <code>SELECT</code> пользователя: нужен <code>session_epoch</code>,
+      чтобы смена пароля инвалидировала все старые cookie.
+    </p>
+    <p>
+      Вторая cookie, <code>vault_csrf</code>, намеренно читаема из JavaScript: клиент
+      дублирует её значение в заголовок. Это double-submit CSRF без серверного состояния.
+      При <code>COOKIE_SECURE=true</code> обе cookie получают префикс <code>__Host-</code>,
+      который запрещает Domain и требует <code>Secure</code> + <code>Path=/</code>.
+    </p>
+
+    <div class="figure">
+      <div class="diagram-container">
+        <svg class="diagram" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="login-title login-desc">
+          <title id="login-title">Вход в vault</title>
+          <desc id="login-desc">Последовательность входа: браузер отправляет пароль через Caddy в Fastify, Fastify проверяет scrypt и строку пользователя в PostgreSQL и возвращает две cookie.</desc>
+          <style>
+            .nt { font-family: 'Geist', sans-serif; font-size: 12px; font-weight: 600; fill: #e8eae4; text-anchor: middle; }
+            .st { font-family: 'Geist Mono', monospace; font-size: 9px; fill: #a8b098; text-anchor: middle; }
+            .tg { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; text-anchor: middle; letter-spacing: 0.08em; }
+            .al { font-family: 'Geist Mono', monospace; font-size: 8px; fill: #a8b098; text-anchor: middle; letter-spacing: 0.08em; }
+            .lg { font-family: 'Geist', sans-serif; font-size: 8.5px; fill: #a8b098; }
+            .le { font-family: 'Geist Mono', monospace; font-size: 8px; fill: #80926e; letter-spacing: 0.14em; }
+          </style>
+          <defs>
+            <marker id="s-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a8b098"/></marker>
+            <marker id="s-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a9a5b"/></marker>
+            <marker id="s-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7fa8a0"/></marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#0b0f0a"/>
+
+          <!-- lifelines -->
+          <line x1="120" y1="120" x2="120" y2="480" stroke="rgba(232,234,228,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="360" y1="120" x2="360" y2="480" stroke="rgba(232,234,228,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="600" y1="120" x2="600" y2="480" stroke="rgba(232,234,228,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="840" y1="120" x2="840" y2="480" stroke="rgba(232,234,228,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+
+          <!-- activation bars -->
+          <rect x="356" y="168" width="8" height="256" fill="rgba(232,234,228,0.06)" stroke="#a8b098" stroke-width="0.8"/>
+          <rect x="596" y="200" width="8" height="192" fill="rgba(232,234,228,0.06)" stroke="#a8b098" stroke-width="0.8"/>
+          <rect x="836" y="248" width="8" height="32" fill="rgba(232,234,228,0.06)" stroke="#a8b098" stroke-width="0.8"/>
+
+          <!-- messages -->
+          <line x1="124" y1="168" x2="356" y2="168" stroke="#7fa8a0" stroke-width="1.2" marker-end="url(#s-arrow-link)"/>
+          <line x1="364" y1="200" x2="596" y2="200" stroke="#7fa8a0" stroke-width="1.2" marker-end="url(#s-arrow-link)"/>
+          <line x1="604" y1="248" x2="836" y2="248" stroke="#a8b098" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+          <line x1="836" y1="280" x2="604" y2="280" stroke="#a8b098" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+
+          <path d="M 604,312 H 636 Q 644,312 644,320 V 336 Q 644,344 636,344 H 604" fill="none" stroke="#a8b098" stroke-width="1.2" marker-end="url(#s-arrow)"/>
+
+          <line x1="596" y1="392" x2="364" y2="392" stroke="#a8b098" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+          <line x1="356" y1="424" x2="124" y2="424" stroke="#8a9a5b" stroke-width="1.4" marker-end="url(#s-arrow-accent)"/>
+
+          <!-- labels -->
+          <rect x="204" y="148" width="72" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="240" y="157" class="al">POST /AUTH</text>
+
+          <rect x="460" y="180" width="40" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="480" y="189" class="al">PROXY</text>
+
+          <rect x="684" y="228" width="72" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="720" y="237" class="al">SELECT USER</text>
+
+          <rect x="686" y="260" width="68" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="720" y="269" class="al">ROW | NULL</text>
+
+          <rect x="652" y="324" width="48" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="676" y="333" class="al">SCRYPT</text>
+
+          <rect x="446" y="372" width="68" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="480" y="381" class="al">SET-COOKIE</text>
+
+          <rect x="198" y="404" width="84" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="240" y="413" class="al">200 + COOKIES</text>
+
+          <!-- actors -->
+          <rect x="48" y="64" width="144" height="56" rx="6" fill="#0b0f0a"/>
+          <rect x="48" y="64" width="144" height="56" rx="6" fill="rgba(168,176,152,0.10)" stroke="#80926e" stroke-width="1"/>
+          <rect x="56" y="72" width="40" height="12" rx="2" fill="transparent" stroke="rgba(128,146,110,0.40)" stroke-width="0.8"/>
+          <text x="76" y="81" class="tg">CLIENT</text>
+          <text x="120" y="102" class="nt">Браузер</text>
+          <text x="120" y="117" class="st">SPA · fetch</text>
+
+          <rect x="288" y="64" width="144" height="56" rx="6" fill="#0b0f0a"/>
+          <rect x="288" y="64" width="144" height="56" rx="6" fill="#161c13" stroke="rgba(232,234,228,0.55)" stroke-width="1"/>
+          <rect x="296" y="72" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="316" y="81" class="tg">EDGE</text>
+          <text x="360" y="102" class="nt">Caddy</text>
+          <text x="360" y="117" class="st">TLS · proxy</text>
+
+          <rect x="520" y="64" width="160" height="56" rx="6" fill="#0b0f0a"/>
+          <rect x="520" y="64" width="160" height="56" rx="6" fill="rgba(138,154,91,0.14)" stroke="#8a9a5b" stroke-width="1.2"/>
+          <rect x="528" y="72" width="36" height="12" rx="2" fill="transparent" stroke="rgba(138,154,91,0.55)" stroke-width="0.8"/>
+          <text x="546" y="81" class="tg" style="fill:#8a9a5b">API</text>
+          <text x="600" y="102" class="nt">Fastify</text>
+          <text x="600" y="117" class="st">node · :4000</text>
+
+          <rect x="760" y="64" width="160" height="56" rx="6" fill="#0b0f0a"/>
+          <rect x="760" y="64" width="160" height="56" rx="6" fill="rgba(232,234,228,0.05)" stroke="#a8b098" stroke-width="1"/>
+          <rect x="768" y="72" width="32" height="12" rx="2" fill="transparent" stroke="rgba(168,176,152,0.45)" stroke-width="0.8"/>
+          <text x="784" y="81" class="tg">DB</text>
+          <text x="840" y="102" class="nt">PostgreSQL</text>
+          <text x="840" y="117" class="st">users</text>
+
+          <!-- legend -->
+          <line x1="48" y1="504" x2="912" y2="504" stroke="rgba(232,234,228,0.10)" stroke-width="0.8"/>
+          <text x="48" y="520" class="le">LEGEND</text>
+
+          <line x1="48" y1="546" x2="80" y2="546" stroke="#7fa8a0" stroke-width="1.2" marker-end="url(#s-arrow-link)"/>
+          <text x="90" y="549" class="lg">HTTP-запрос</text>
+
+          <line x1="216" y1="546" x2="248" y2="546" stroke="#a8b098" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#s-arrow)"/>
+          <text x="258" y="549" class="lg">Возврат</text>
+
+          <rect x="376" y="540" width="8" height="16" fill="rgba(232,234,228,0.06)" stroke="#a8b098" stroke-width="0.8"/>
+          <text x="394" y="549" class="lg">Активность</text>
+
+          <line x1="520" y1="546" x2="552" y2="546" stroke="#8a9a5b" stroke-width="1.4" marker-end="url(#s-arrow-accent)"/>
+          <text x="562" y="549" class="lg">Успех</text>
+        </svg>
+      </div>
+      <p class="caption">
+        Рис. 2. Вход. Пароль уходит один раз по TLS и проверяется против scrypt-хеша;
+        сессия - подписанный HMAC-токен, а не строка в БД. Вторая cookie нужна только
+        для CSRF и намеренно читаема из JS.
+      </p>
+    </div>
+
+    <p>
+      Важное свойство: logout только стирает cookie. Украденный токен продолжает работать
+      до истечения TTL или до смены пароля, которая увеличивает <code>session_epoch</code>.
+      Отдельного списка отозванных сессий нет - это осознанный компромисс stateless-схемы.
+    </p>
+  </section>
+
+  <section>
+    <h2>Что происходит с обычным запросом</h2>
+    <p>
+      <code>GET /api/vault/</code> с валидной cookie проходит шесть шагов: CORS-хук,
+      CSRF-хук (пропускает GET), <code>sessionGuard</code> (HMAC, <code>SELECT</code>
+      пользователя, сверка epoch), схема параметров, обработчик, <code>onSend</code>.
+      Обработчик вызывает <code>repo.listRecords()</code>, и это единственный SQL на
+      запрос - плюс один <code>SELECT</code> в guard, итого два.
+    </p>
+    <p>
+      Маршруты vault - это тонкая обёртка над <a href="../server/src/repo.ts">repo.ts</a>.
+      <code>PUT /:id</code> делает upsert, <code>DELETE /:id</code> идемпотентен и всегда
+      отвечает 204, <code>GET /</code> сортирует по <code>updated_at desc</code>.
+      Два bulk-маршрута, <code>/rewrap</code> и <code>/import</code>, поднимают лимит тела
+      до 8 МиБ и выполняют всё в одной транзакции: частично применённый rewrap оставил бы
+      записи, которые не открывает ни один пароль.
+    </p>
+
+    <div class="callout">
+      <p>
+        Обратите внимание на слэш: маршрут зарегистрирован как <code>'/'</code> внутри
+        префикса <code>/api/vault</code>, поэтому клиент запрашивает
+        <code>/api/vault/</code>. Запрос без завершающего слэша - 404, а не редирект.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Данные</h2>
+    <p>
+      В <a href="../server/src/schema.sql">schema.sql</a> четыре таблицы. Тело записи
+      целиком лежит в <code>jsonb</code> и для сервера непрозрачно: он не знает ни полей
+      внутри, ни их смысла. Время создания и обновления вынесено в колонки, потому что по
+      ним строится индекс и сортировка; всё остальное - один JSON.
+    </p>
+    <p>
+      Запись - это <code>{ v, wrappedKey: { nonce, ct }, payload: { nonce, ct } }</code>.
+      <code>wrappedKey</code> - ключ записи, завёрнутый мастер-ключом; <code>payload</code> -
+      сама запись. Сервер не различает их по смыслу и не проверяет содержимое, только форму.
+    </p>
+
+    <div class="figure">
+      <div class="diagram-container">
+        <svg class="diagram" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="schema-title schema-desc">
+          <title id="schema-title">Схема базы данных</title>
+          <desc id="schema-desc">Четыре таблицы: users, vault_records, vault_meta и app_settings; записи и мета каскадно удаляются вместе с пользователем.</desc>
+          <style>
+            .tn { font-family: 'Geist', sans-serif; font-size: 12px; font-weight: 600; fill: #e8eae4; }
+            .tt { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; letter-spacing: 0.08em; text-anchor: middle; }
+            .col { font-family: 'Geist', sans-serif; font-size: 12px; font-weight: 400; fill: #e8eae4; }
+            .ty { font-family: 'Geist Mono', monospace; font-size: 9px; fill: #a8b098; text-anchor: end; }
+            .chip { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; text-anchor: middle; letter-spacing: 0.04em; }
+            .ix { font-family: 'Geist Mono', monospace; font-size: 9px; fill: #a8b098; }
+            .ixe { font-family: 'Geist Mono', monospace; font-size: 7px; fill: #80926e; letter-spacing: 0.14em; }
+            .al { font-family: 'Geist Mono', monospace; font-size: 8px; fill: #a8b098; text-anchor: middle; letter-spacing: 0.08em; }
+            .cl { font-family: 'Instrument Serif', 'Noto Serif', serif; font-style: italic; font-size: 14px; fill: #80926e; }
+          </style>
+          <defs>
+            <marker id="d-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a8b098"/></marker>
+            <marker id="d-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a9a5b"/></marker>
+            <marker id="d-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7fa8a0"/></marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#0b0f0a"/>
+
+          <!-- FK edges -->
+          <path d="M 456,108 H 400 Q 392,108 392,116 V 140 Q 392,148 384,148 H 288"
+                fill="none" stroke="#a8b098" stroke-width="1.2" marker-end="url(#d-arrow)"/>
+          <path d="M 456,364 H 416 Q 408,364 408,356 V 172 Q 408,164 400,164 H 288"
+                fill="none" stroke="#a8b098" stroke-width="1.2" marker-end="url(#d-arrow)"/>
+
+          <rect x="336" y="120" width="48" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="360" y="129" class="al">CASCADE</text>
+          <rect x="352" y="256" width="48" height="12" rx="2" fill="#0b0f0a"/>
+          <text x="376" y="265" class="al">CASCADE</text>
+
+          <!-- users -->
+          <rect x="48" y="112" width="240" height="152" rx="6" fill="#0b0f0a"/>
+          <rect x="48" y="112" width="240" height="152" rx="6" fill="#10150e" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+          <rect x="48" y="112" width="240" height="32" rx="6" fill="rgba(138,154,91,0.14)"/>
+          <text x="60" y="133" class="tn">users</text>
+          <rect x="236" y="122" width="40" height="12" rx="2" fill="transparent" stroke="rgba(138,154,91,0.45)" stroke-width="0.8"/>
+          <text x="256" y="131" class="tt" style="fill:#8a9a5b">TABLE</text>
+          <line x1="48" y1="144" x2="288" y2="144" stroke="rgba(232,234,228,0.20)" stroke-width="0.8"/>
+
+          <rect x="48" y="144" width="240" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="60" y="160" class="col">id</text>
+          <rect x="180" y="150" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="189" y="159" class="chip">PK</text>
+          <text x="276" y="160" class="ty">text</text>
+
+          <text x="60" y="184" class="col">username</text>
+          <rect x="180" y="174" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="189" y="183" class="chip">UQ</text>
+          <rect x="202" y="174" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="211" y="183" class="chip">NN</text>
+          <text x="276" y="184" class="ty">text</text>
+
+          <rect x="48" y="192" width="240" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="60" y="208" class="col">password_hash</text>
+          <rect x="180" y="198" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="189" y="207" class="chip">NN</text>
+          <text x="276" y="208" class="ty">text</text>
+
+          <text x="60" y="232" class="col">session_epoch</text>
+          <rect x="180" y="222" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="189" y="231" class="chip">NN</text>
+          <text x="276" y="232" class="ty">text</text>
+
+          <rect x="48" y="240" width="240" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="60" y="256" class="col">created_at</text>
+          <rect x="158" y="246" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="167" y="255" class="chip">NN</text>
+          <text x="276" y="256" class="ty">timestamptz</text>
+          <rect x="48" y="112" width="240" height="152" rx="6" fill="none" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+
+          <!-- vault_records -->
+          <rect x="456" y="64" width="280" height="192" rx="6" fill="#0b0f0a"/>
+          <rect x="456" y="64" width="280" height="192" rx="6" fill="#10150e" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+          <rect x="456" y="64" width="280" height="32" rx="6" fill="rgba(232,234,228,0.05)"/>
+          <text x="468" y="85" class="tn">vault_records</text>
+          <rect x="684" y="74" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="704" y="83" class="tt">TABLE</text>
+          <line x1="456" y1="96" x2="736" y2="96" stroke="rgba(232,234,228,0.20)" stroke-width="0.8"/>
+
+          <rect x="456" y="96" width="280" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="468" y="112" class="col">user_id</text>
+          <rect x="590" y="102" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="599" y="111" class="chip">PK</text>
+          <rect x="612" y="102" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="621" y="111" class="chip">FK</text>
+          <text x="724" y="112" class="ty">text</text>
+
+          <text x="468" y="136" class="col">id</text>
+          <rect x="590" y="126" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="599" y="135" class="chip">PK</text>
+          <text x="724" y="136" class="ty">text</text>
+
+          <rect x="456" y="144" width="280" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="468" y="160" class="col">body</text>
+          <rect x="612" y="150" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="621" y="159" class="chip">NN</text>
+          <text x="724" y="160" class="ty">jsonb</text>
+
+          <text x="468" y="184" class="col">created_at</text>
+          <rect x="566" y="174" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="575" y="183" class="chip">NN</text>
+          <text x="724" y="184" class="ty">timestamptz</text>
+
+          <rect x="456" y="192" width="280" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="468" y="208" class="col">updated_at</text>
+          <rect x="566" y="198" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="575" y="207" class="chip">NN</text>
+          <text x="724" y="208" class="ty">timestamptz</text>
+
+          <line x1="456" y1="216" x2="736" y2="216" stroke="rgba(232,234,228,0.20)" stroke-width="0.8"/>
+          <text x="468" y="230" class="ixe">INDEX</text>
+          <text x="468" y="246" class="ix">(user_id, updated_at desc)</text>
+          <rect x="456" y="64" width="280" height="192" rx="6" fill="none" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+
+          <!-- vault_meta -->
+          <rect x="456" y="320" width="280" height="104" rx="6" fill="#0b0f0a"/>
+          <rect x="456" y="320" width="280" height="104" rx="6" fill="#10150e" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+          <rect x="456" y="320" width="280" height="32" rx="6" fill="rgba(232,234,228,0.05)"/>
+          <text x="468" y="341" class="tn">vault_meta</text>
+          <rect x="684" y="330" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="704" y="339" class="tt">TABLE</text>
+          <line x1="456" y1="352" x2="736" y2="352" stroke="rgba(232,234,228,0.20)" stroke-width="0.8"/>
+
+          <rect x="456" y="352" width="280" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="468" y="368" class="col">user_id</text>
+          <rect x="590" y="358" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="599" y="367" class="chip">PK</text>
+          <rect x="612" y="358" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="621" y="367" class="chip">FK</text>
+          <text x="724" y="368" class="ty">text</text>
+
+          <text x="468" y="392" class="col">body</text>
+          <rect x="612" y="382" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="621" y="391" class="chip">NN</text>
+          <text x="724" y="392" class="ty">jsonb</text>
+
+          <rect x="456" y="400" width="280" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="468" y="416" class="col">updated_at</text>
+          <rect x="566" y="406" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="575" y="415" class="chip">NN</text>
+          <text x="724" y="416" class="ty">timestamptz</text>
+          <rect x="456" y="320" width="280" height="104" rx="6" fill="none" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+
+          <!-- app_settings -->
+          <rect x="48" y="336" width="240" height="80" rx="6" fill="#0b0f0a"/>
+          <rect x="48" y="336" width="240" height="80" rx="6" fill="#10150e" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+          <rect x="48" y="336" width="240" height="32" rx="6" fill="rgba(232,234,228,0.05)"/>
+          <text x="60" y="357" class="tn">app_settings</text>
+          <rect x="236" y="346" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="256" y="355" class="tt">TABLE</text>
+          <line x1="48" y1="368" x2="288" y2="368" stroke="rgba(232,234,228,0.20)" stroke-width="0.8"/>
+
+          <rect x="48" y="368" width="240" height="24" fill="rgba(232,234,228,0.02)"/>
+          <text x="60" y="384" class="col">key</text>
+          <rect x="216" y="374" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="225" y="383" class="chip">PK</text>
+          <text x="276" y="384" class="ty">text</text>
+
+          <text x="60" y="408" class="col">value</text>
+          <rect x="216" y="398" width="18" height="12" rx="2" fill="transparent" stroke="rgba(232,234,228,0.24)" stroke-width="0.8"/>
+          <text x="225" y="407" class="chip">NN</text>
+          <text x="276" y="408" class="ty">text</text>
+          <rect x="48" y="336" width="240" height="80" rx="6" fill="none" stroke="rgba(232,234,228,0.35)" stroke-width="1"/>
+
+          <text x="456" y="456" class="cl">body: v · wrappedKey · payload</text>
+          <text x="48" y="456" class="cl">session_secret живёт здесь</text>
+        </svg>
+      </div>
+      <p class="caption">
+        Рис. 3. Четыре таблицы. Удаление пользователя каскадом сносит его записи и мету;
+        поэтому <code>deleteUser()</code> - один <code>DELETE</code>, а не три.
+      </p>
+    </div>
+
+    <p>
+      <code>putRecord()</code> делает <code>insert ... on conflict (user_id, id) do update</code>.
+      Время берётся из тела запроса, если клиент его прислал, иначе - <code>now()</code>.
+      Это и есть last-write-wins: сервер не сравнивает версии, он доверяет
+      <code>updatedAt</code> клиента. <code>rewrapVault()</code> и <code>importVault()</code>
+      берут отдельное соединение из пула, открывают транзакцию и откатывают её целиком
+      при любой ошибке.
+    </p>
+  </section>
+
+  <section>
+    <h2>Карта файлов</h2>
+    <p class="wide">
+      Девятнадцать файлов в <code>server/src</code> делятся на четыре слоя: вход и
+      конфигурация, сборка Fastify, переиспользуемая логика и маршруты. Стрелки в
+      <a href="#fig-topology">рис. 1</a> - это процессы; зависимости между файлами
+      идут только в одну сторону: маршруты знают про логику, логика не знает про HTTP.
+    </p>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Файл</th><th>Роль</th><th>Зависит от</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>index.ts</td><td>Композиционный корень: конфиг, пул, миграции, bootstrap, listen, shutdown</td><td>config, db, app, users</td></tr>
+        <tr><td>config.ts</td><td>Env → типизированный <code>Config</code>; все дефолты и валидация обязательных переменных</td><td>-</td></tr>
+        <tr><td>app.ts</td><td>Сборка Fastify, плагины, глобальные хуки, <code>/healthz</code>, регистрация маршрутов</td><td>все модули</td></tr>
+        <tr><td>db.ts</td><td><code>pg.Pool</code> и запуск <code>schema.sql</code></td><td>schema.sql</td></tr>
+        <tr><td>migrate.ts</td><td>CLI для применения схемы без запуска сервера</td><td>db</td></tr>
+        <tr><td>schema.sql</td><td>DDL: четыре таблицы и один индекс</td><td>-</td></tr>
+        <tr><td>auth.ts</td><td>HMAC-токен сессии: issue/verify, TTL</td><td>secure-compare</td></tr>
+        <tr><td>session-guard.ts</td><td>Cookie → живой пользователь; <code>onRequest</code>-хук и <code>requireUserId</code></td><td>auth, users</td></tr>
+        <tr><td>csrf-guard.ts</td><td>Double-submit CSRF, глобальный <code>onRequest</code></td><td>secure-compare</td></tr>
+        <tr><td>rate-limit.ts</td><td>In-memory лимитер логинов и регистраций</td><td>-</td></tr>
+        <tr><td>users.ts</td><td>scrypt hash/verify, SQL по <code>users</code>, epoch</td><td>pg</td></tr>
+        <tr><td>repo.ts</td><td>SQL по vault, upsert, транзакции rewrap/import</td><td>pg</td></tr>
+        <tr><td>settings.ts</td><td>Стабильный <code>session_secret</code> в <code>app_settings</code></td><td>pg</td></tr>
+        <tr><td>hibp.ts</td><td>Range-запрос в HIBP, парсер и TTL-кэш</td><td>fetch</td></tr>
+        <tr><td>logging.ts</td><td>pino и список полей для редактирования</td><td>fastify</td></tr>
+        <tr><td>secure-compare.ts</td><td><code>timingSafeEqual</code> для строк</td><td>-</td></tr>
+        <tr><td>routes/auth.ts</td><td><code>/api/auth/*</code>: register, login, logout, session, password, account</td><td>users, auth, rate-limit, session-guard</td></tr>
+        <tr><td>routes/vault.ts</td><td><code>/api/vault/*</code>: список, CRUD, rewrap, import</td><td>repo, session-guard</td></tr>
+        <tr><td>routes/password-check.ts</td><td><code>/api/check-password</code>: HIBP через сервер</td><td>hibp, session-guard</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>API</h2>
+    <p>
+      Все ответы получают <code>Cache-Control: no-store</code>. Изменяющие запросы требуют
+      <code>x-csrf-token</code>, кроме login/register/logout. Всё под <code>/api/vault</code>
+      и <code>/api/check-password</code> требует cookie.
+    </p>
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Метод и путь</th><th>Что делает</th><th>Особенности</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GET /healthz</td><td>Liveness</td><td>Не трогает БД</td></tr>
+        <tr><td>POST /api/auth/register</td><td>Создаёт аккаунт и сессию</td><td>Выключен по умолчанию, лимит по IP, allowlist</td></tr>
+        <tr><td>POST /api/auth/login</td><td>Проверяет пароль, ставит cookie</td><td>scrypt + dummy hash, лимитер</td></tr>
+        <tr><td>POST /api/auth/logout</td><td>Стирает cookie</td><td>Токен на сервере не отзывается</td></tr>
+        <tr><td>GET /api/auth/session</td><td><code>{ authenticated, username }</code></td><td>Читает cookie</td></tr>
+        <tr><td>POST /api/auth/password</td><td>Меняет пароль сервиса</td><td>Поднимает epoch, перевыпускает cookie</td></tr>
+        <tr><td>DELETE /api/auth/account</td><td>Удаляет аккаунт</td><td>Каскад в БД</td></tr>
+        <tr><td>GET /api/vault/</td><td>Все записи, новые сверху</td><td>Слэш обязателен</td></tr>
+        <tr><td>GET /api/vault/:id</td><td>Одна запись</td><td>404, если нет</td></tr>
+        <tr><td>PUT /api/vault/:id</td><td>Upsert записи</td><td>Лимит <code>MAX_RECORDS</code> только для новых id</td></tr>
+        <tr><td>DELETE /api/vault/:id</td><td>Удаляет запись</td><td>Идемпотентно, 204</td></tr>
+        <tr><td>GET/PUT /api/vault/_meta</td><td>KDF-параметры и verifier</td><td>Один на пользователя</td></tr>
+        <tr><td>POST /api/vault/rewrap</td><td>Ротация мастер-пароля</td><td>8 МиБ, одна транзакция</td></tr>
+        <tr><td>POST /api/vault/import</td><td>Восстановление из бэкапа</td><td>8 МиБ, заменяет весь vault</td></tr>
+        <tr><td>GET /api/check-password</td><td>HIBP по префиксу</td><td>5 hex, кэш 24 ч, fail-open</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Что важно знать, прежде чем менять</h2>
+    <p class="verdict-legend"><span class="verdict verdict--fix">к исправлению</span> реальный недочёт · <span class="verdict verdict--design">дизайн</span> следствие архитектуры</p>     
+    <ul class="notes">
+      <li><strong>Миграции не эволюционные.</strong> <span class="verdict verdict--design">дизайн</span> <code>create table if not exists</code> не добавит колонку в существующую таблицу. Любое изменение схемы требует ручного <code>ALTER</code> или настоящего мигратора; иначе на старой БД код упадёт на несовпадении колонок.</li>
+      <li><strong>Лимитер в памяти процесса.</strong> <span class="verdict verdict--design">дизайн</span> Рестарт обнуляет счётчики, N реплик дают N× лимит, а <code>Map</code> хранит ключи по IP без вытеснения - записи удаляются только когда тот же IP придёт снова после окна. Для одного инстанса этого достаточно, для LB - нет.</li>
+      <li><strong>Сессию нельзя отозвать.</strong> <span class="verdict verdict--design">дизайн</span> Logout стирает cookie, но украденный токен жив до TTL (12 ч по умолчанию) или до смены пароля. Списка отзыва нет.</li>
+      <li><strong>Время пишет клиент.</strong> <span class="verdict verdict--design">дизайн</span> <code>updatedAt</code> приходит в теле; LWW зависит от часов устройства. Клиентские часы - источник истины по времени правки: сервер намеренно не защищает от отката.</li>
+      <li><strong>Лимит записей с гонкой.</strong> <span class="verdict verdict--design">дизайн</span> <code>PUT</code> считает записи и затем вставляет; два параллельных запроса могут превысить <code>MAX_RECORDS</code> на один. Для личного сервиса это приемлемо, для публичного - нет.</li>
+      <li><strong>scrypt дорогой по памяти.</strong> <span class="verdict verdict--fix">к исправлению</span> Один хеш - около 128 МиБ. Параллельные логины могут съесть RAM; лимитер смягчает, но не отменяет. Bootstrap-пароль не проверяется на <code>MIN_PASSWORD_LENGTH</code>.</li>
+      <li><strong>Секрет сессий лежит в БД.</strong> <span class="verdict verdict--design">дизайн</span> Чтение <code>app_settings</code> позволяет подделать сессию, но не расшифровать vault: ключей там нет. Это стоит держать в модели угроз.</li>
+      <li><strong>CSP - на edge.</strong> <span class="verdict verdict--design">дизайн</span> Fastify регистрирует helmet без CSP, потому что отдаёт JSON. Если открыть API напрямую, заголовков для страницы не будет - их ставит только Caddy.</li>
+      <li><strong>Healthz - liveness, не readiness.</strong> <span class="verdict verdict--fix">к исправлению</span> Он отвечает <code>{ ok: true }</code>, даже когда Postgres недоступен. Балансировщику, который должен снимать трафик при недоступной БД, нужна отдельная readiness-проверка.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>swamp-vault · server/src · Fastify 5 · PostgreSQL 18</span>
+    <span>схема проверена по коду на 2026-12-07</span>
+  </footer>
+
+</div>
+</body>
+</html>

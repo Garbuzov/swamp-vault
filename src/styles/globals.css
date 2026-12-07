@@ -1,0 +1,315 @@
+/* Swamp Vault — design tokens, reset and base typography.
+   Ported from DESIGN.md. Dark-mode native, no light theme.
+   Every colour lives in :root; components in ui.css derive from it. */
+:root {
+  /* surfaces — elevation = lighter green-black, never shadow */
+  --bg: #0b0f0a; /* canvas */
+  --panel: #10150e; /* sidebar, header, inputs */
+  --surface: #161c13; /* cards, list items */
+  --raised: #1d2418; /* hover, dropdowns, modals */
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  /* text */
+  --fg: #e8eae4; /* primary, warm green cast — never pure white */
+  --muted: #a8b098; /* secondary */
+  --muted-2: #80926e; /* tertiary: placeholders, ciphertext, ids — raised for WCAG AA 4.5:1 */
+
+  /* accent — one moss, one lime highlight, one muted danger */
+  --moss: #8a9a5b;
+  --moss-hover: #9dad6b;
+  --moss-deep: #6b783f;
+  --lime: #daf7a6; /* "unlocked / ready" — one instance per view max */
+  --on-accent: #0b0f0a; /* text on moss / lime fills */
+
+  /* status */
+  --danger: #e06a4e; /* bog rust — destructive only */
+  --danger-deep: #c4553b;
+  --warning: #d9a441; /* canopy amber */
+
+  /* semantic aliases — translucent moss, never solid greys */
+  --accent: var(--moss);
+  --border: color-mix(in srgb, var(--moss) 14%, transparent);
+  --border-subtle: color-mix(in srgb, var(--moss) 8%, transparent);
+  --accent-soft: color-mix(in srgb, var(--moss) 14%, transparent);
+  --accent-ring: color-mix(in srgb, var(--moss) 20%, transparent);
+  --lime-soft: color-mix(in srgb, var(--lime) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 16%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+
+  /* type — Inter for UI, JetBrains Mono for anything cryptographic.
+     Both families are self-hosted; fonts.css sets these variables. */
+  --font-display: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+  /* radius — 8 buttons/inputs · 12 cards · pill */
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 12px;
+  --r-pill: 9999px;
+
+  /* spacing — 8pt grid */
+  --s1: 8px;
+  --s2: 12px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
+  --s6: 48px;
+  --s7: 64px;
+  --s8: 80px;
+  --container: 1120px;
+  --gutter: 28px;
+}
+
+/* ─── reset & base ─────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: none;
+}
+
+a:not(.btn):focus-visible,
+select:focus-visible,
+.tab:focus-visible,
+.screen-card:focus-visible,
+.switch:focus-visible,
+.secret-main:focus-visible,
+.nav a:focus-visible {
+  outline: 2px solid var(--moss-hover);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* ─── type ─────────────────────────────────────────────────── */
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.h2 {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.h4 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lead {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+.overline {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.overline-accent {
+  color: var(--moss-hover);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.muted-2 {
+  color: var(--muted-2);
+}
+
+.cipher {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+/* ─── layout helpers ───────────────────────────────────────── */
+.container {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section {
+  padding-block: clamp(56px, 8vw, 96px);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s6);
+  align-items: center;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s5);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.row-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+}
+
+.hairline {
+  height: 1px;
+  background: var(--border-subtle);
+  border: 0;
+  margin: 0;
+}
+
+/* ─── soft moss radial glow (hero / auth) ──────────────────── */
+.glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.glow::before {
+  content: '';
+  position: absolute;
+  top: -24%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(920px, 92vw);
+  height: 620px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--moss) 26%, transparent),
+    color-mix(in srgb, var(--moss) 8%, transparent) 55%,
+    transparent 78%
+  );
+  filter: blur(14px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glow > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── reduced motion ───────────────────────────────────────── */
+/* Honour the OS setting: keep the UI usable without transitions or animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" role="img" aria-labelledby="soc-title soc-desc" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="soc-title">Один origin и CORS</title>
+  <desc id="soc-desc">SPA и API живут на одном origin, поэтому браузер сам отправляет cookie без CORS; чужой странице не приходит Access-Control-Allow-Origin, и ответ блокируется.</desc>
+  <style>
+    .bg { fill: #0b0f0a; }
+    .zone { fill: #10150e; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .zone-danger { fill: #10150e; stroke: #e06a4e; stroke-opacity: 0.18; stroke-width: 1; }
+    .node { fill: #161c13; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .chip { fill: #1d2418; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .t { fill: #e8eae4; font-size: 14px; font-weight: 600; }
+    .s { fill: #a8b098; font-size: 12px; }
+    .m { fill: #80926e; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .lbl { fill: #80926e; font-size: 10.5px; font-weight: 600; letter-spacing: 1.2px; }
+    .lbl-danger { fill: #e06a4e; font-size: 10.5px; font-weight: 600; letter-spacing: 1.2px; }
+    .link-accent { stroke: #8a9a5b; stroke-width: 1.8; fill: none; }
+    .link-danger { stroke: #e06a4e; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+  </style>
+  <rect class="bg" x="0" y="0" width="900" height="480"/>
+
+  <defs>
+    <marker id="soc-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#8a9a5b"/>
+    </marker>
+    <marker id="soc-arrow-danger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#e06a4e"/>
+    </marker>
+  </defs>
+
+  <rect class="zone" x="40" y="40" width="500" height="320" rx="12"/>
+  <text class="lbl" x="64" y="72">ORIGIN · VAULT.EXAMPLE.COM</text>
+
+  <rect class="zone-danger" x="580" y="40" width="280" height="320" rx="12"/>
+  <text class="lbl-danger" x="604" y="72">CROSS-ORIGIN · EVIL.COM</text>
+
+  <line class="link-accent" x1="272" y1="138" x2="312" y2="138" marker-end="url(#soc-arrow-accent)"/>
+  <line class="link-danger" x1="612" y1="138" x2="516" y2="138" marker-end="url(#soc-arrow-danger)"/>
+
+  <rect class="node" x="72" y="100" width="200" height="76" rx="8"/>
+  <text class="t" x="96" y="132">SPA</text>
+  <text class="s" x="96" y="154">тот же origin</text>
+
+  <rect class="node" x="312" y="100" width="200" height="76" rx="8"/>
+  <text class="t" x="336" y="132">API /api</text>
+  <text class="m" x="336" y="154">server:4000</text>
+
+  <rect class="chip" x="72" y="212" width="250" height="40" rx="6"/>
+  <text class="m" x="92" y="237">__Host-vault_session · HttpOnly</text>
+
+  <text class="s" x="72" y="296">один origin: cookie уходит автоматически,</text>
+  <text class="s" x="72" y="314">без CORS-preflight</text>
+
+  <rect class="node" x="612" y="100" width="216" height="76" rx="8"/>
+  <text class="t" x="636" y="132">вредоносная страница</text>
+  <text class="m" x="636" y="154">fetch(..., credentials)</text>
+
+  <text class="s" x="612" y="216">GET или POST на /api</text>
+  <text class="s" x="612" y="290">нет ACAO для evil.com</text>
+  <text class="s" x="612" y="308">ответ заблокирован</text>
+
+  <text class="s" x="450" y="440" text-anchor="middle">CSRF — отдельно: double-submit-токен на схеме 03.</text>
+</svg>

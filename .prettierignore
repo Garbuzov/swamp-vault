@@ -1,0 +1,10 @@
+dist
+coverage
+test-results
+playwright-report
+node_modules
+server/node_modules
+Caddyfile
+LICENSE
+*.md
+.env.example

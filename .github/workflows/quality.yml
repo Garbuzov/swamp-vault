@@ -1,0 +1,72 @@
+name: Quality
+
+# Blocking gate for the client and server. The security job stays advisory: the
+# secret scan carries known-benign hits and should not decide a release by itself.
+# .github/workflows/ci.yml still runs the original baseline lint and build.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  client:
+    name: Client gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/quality.mjs --client
+        env:
+          VITE_API_URL: https://vault.example.com
+
+  server:
+    name: Server gate
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: vault
+          POSTGRES_USER: vault
+          POSTGRES_PASSWORD: vault-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vault -d vault"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: node scripts/quality.mjs --server
+        env:
+          TEST_DATABASE_URL: postgres://vault:vault-test-password@localhost:5432/vault
+
+  security:
+    name: Security scan (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Same runner as local: gitleaks, osv-scanner, semgrep. Needs no npm install.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Security scans (gitleaks, osv-scanner, semgrep)
+        run: node scripts/quality.mjs --security

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 640" role="img" aria-labelledby="kh-title kh-desc" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+  <title id="kh-title">Иерархия ключей и verifier</title>
+  <desc id="kh-desc">Мастер-ключ выводит auth-ключ, чей HMAC — это verifier, и оборачивает ключ данных записи; на сервер уходят только verifier и обёрнутые ключи.</desc>
+  <style>
+    .bg { fill: #0b0f0a; }
+    .node { fill: #161c13; stroke: #8a9a5b; stroke-opacity: 0.14; stroke-width: 1; }
+    .callout-lime { fill: #daf7a6; fill-opacity: 0.10; stroke: #daf7a6; stroke-opacity: 0.35; stroke-width: 1; }
+    .t { fill: #e8eae4; font-size: 15px; font-weight: 600; }
+    .s { fill: #a8b098; font-size: 12px; }
+    .m { fill: #80926e; font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .callout-t { fill: #e8eae4; font-size: 12.5px; font-weight: 600; }
+    .link { stroke: #80926e; stroke-width: 1.5; fill: none; }
+  </style>
+  <rect class="bg" x="0" y="0" width="980" height="640"/>
+
+  <defs>
+    <marker id="kh-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#80926e"/>
+    </marker>
+  </defs>
+
+  <line class="link" x1="490" y1="100" x2="490" y2="124" marker-end="url(#kh-arrow)"/>
+  <line class="link" x1="490" y1="180" x2="490" y2="204" marker-end="url(#kh-arrow)"/>
+  <path class="link" d="M490 260 V282"/>
+  <path class="link" d="M295 282 H685"/>
+  <path class="link" d="M295 282 V300" marker-end="url(#kh-arrow)"/>
+  <path class="link" d="M685 282 V300" marker-end="url(#kh-arrow)"/>
+  <line class="link" x1="295" y1="356" x2="295" y2="396" marker-end="url(#kh-arrow)"/>
+  <line class="link" x1="685" y1="356" x2="685" y2="396" marker-end="url(#kh-arrow)"/>
+  <path class="link" d="M295 460 V490 H400 V512" marker-end="url(#kh-arrow)"/>
+  <path class="link" d="M685 460 V490 H580 V512" marker-end="url(#kh-arrow)"/>
+
+  <rect class="node" x="380" y="40" width="220" height="60" rx="8"/>
+  <text class="t" x="404" y="70">Мастер-пароль</text>
+  <text class="s" x="404" y="90">вводится в браузере</text>
+
+  <rect class="node" x="380" y="124" width="220" height="56" rx="8"/>
+  <text class="t" x="404" y="152">Argon2id</text>
+  <text class="m" x="404" y="170">salt · 64 MiB · 3 итерации</text>
+
+  <rect class="node" x="380" y="204" width="220" height="56" rx="8"/>
+  <text class="t" x="404" y="232">masterKey</text>
+  <text class="m" x="404" y="250">32 байта</text>
+
+  <rect class="node" x="170" y="300" width="250" height="56" rx="8"/>
+  <text class="t" x="194" y="328">authKey</text>
+  <text class="m" x="194" y="346">HKDF(masterKey, "auth")</text>
+
+  <rect class="node" x="560" y="300" width="250" height="56" rx="8"/>
+  <text class="t" x="584" y="328">DEK</text>
+  <text class="m" x="584" y="346">случайный · на запись</text>
+
+  <rect class="node" x="170" y="396" width="250" height="64" rx="8"/>
+  <text class="t" x="194" y="426">verifier</text>
+  <text class="m" x="194" y="446">HMAC(authKey, "verify")</text>
+
+  <rect class="node" x="560" y="396" width="250" height="64" rx="8"/>
+  <text class="t" x="584" y="426">wrappedKey</text>
+  <text class="m" x="584" y="446">AES-256-GCM(masterKey, DEK)</text>
+
+  <rect class="node" x="290" y="512" width="400" height="76" rx="8"/>
+  <text class="t" x="314" y="544">Сервер</text>
+  <text class="s" x="314" y="566">хранит kdf · verifier · wrappedKey · payload</text>
+
+  <line x1="600" y1="232" x2="624" y2="232" stroke="#daf7a6" stroke-opacity="0.35" stroke-width="1"/>
+  <rect class="callout-lime" x="624" y="212" width="280" height="40" rx="8"/>
+  <circle cx="646" cy="232" r="4" fill="#daf7a6"/>
+  <text class="callout-t" x="660" y="237">masterKey не покидает браузер</text>
+
+  <text class="s" x="490" y="616" text-anchor="middle">На сервере лежат verifier и обёрнутые ключи; masterKey — нет.</text>
+</svg>

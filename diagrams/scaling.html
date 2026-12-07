@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Swamp Vault · Масштабируемая архитектура</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --color-paper: #0b0f0a;
+        --color-panel: #10150e;
+        --color-surface: #161c13;
+        --color-ink: #e8eae4;
+        --color-muted: #a8b098;
+        --color-soft: #80926e;
+        --color-accent: #8a9a5b;
+        --font-sans: 'Inter', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      }
+      body {
+        font-family: var(--font-sans);
+        background: var(--color-paper);
+        color: var(--color-ink);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 2rem;
+      }
+      .frame {
+        max-width: 1280px;
+        width: 100%;
+      }
+      .diagram-container {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        margin-bottom: 0.5rem;
+      }
+      h1 {
+        font-family: var(--font-sans);
+        font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--color-ink);
+        margin-bottom: 0.5rem;
+      }
+      .subtitle {
+        font-family: var(--font-sans);
+        font-size: 0.95rem;
+        color: var(--color-muted);
+        max-width: 68ch;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+      }
+      svg {
+        width: 100%;
+        min-width: 1280px;
+        display: block;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr 0.9fr;
+        gap: 16px;
+        margin-top: 28px;
+      }
+      .card {
+        background: var(--color-surface);
+        border: 1px solid rgba(138, 154, 91, 0.14);
+        border-radius: 8px;
+        padding: 1.25rem;
+      }
+      .card .eyebrow {
+        margin-bottom: 0.6rem;
+      }
+      .card h3 {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--color-ink);
+        margin-bottom: 8px;
+      }
+      .card ul {
+        list-style: none;
+        padding: 0;
+      }
+      .card li {
+        font-size: 13px;
+        color: var(--color-muted);
+        line-height: 1.5;
+        padding-left: 14px;
+        position: relative;
+        margin-bottom: 6px;
+      }
+      .card li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 7px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--color-accent);
+      }
+      @media (max-width: 900px) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .diagram-container {
+          overflow-x: visible;
+        }
+        svg {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <p class="eyebrow">Эволюция · Swamp Vault · System Design</p>
+      <h1>Масштабируемая архитектура</h1>
+      <p class="subtitle">
+        Целевое состояние для ответа «как масштабировать». Пунктирным мохом отмечено то, что
+        добавлено; сплошным акцентом — ключевой сервис, который масштабируется по горизонтали.
+      </p>
+
+      <div class="diagram-container">
+        <svg
+          viewBox="0 0 1280 720"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-labelledby="scaling-title scaling-desc"
+        >
+          <title id="scaling-title">Масштабируемая архитектура Swamp Vault</title>
+          <desc id="scaling-desc">
+            Схема масштабирования: CDN и балансировщик на периферии, несколько stateless инстансов
+            API с общим Redis, PostgreSQL с репликой и объектное хранилище для blob'ов.
+          </desc>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#a8b098" />
+            </marker>
+            <marker
+              id="arrow-accent"
+              markerWidth="8"
+              markerHeight="6"
+              refX="7"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 8 3, 0 6" fill="#8a9a5b" />
+            </marker>
+            <marker
+              id="arrow-link"
+              markerWidth="8"
+              markerHeight="6"
+              refX="7"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 8 3, 0 6" fill="#9dad6b" />
+            </marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#0b0f0a" />
+
+          <!-- Zones -->
+          <rect
+            x="200"
+            y="200"
+            width="880"
+            height="112"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="200" y="204" width="68" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="234"
+            y="213"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            ПЕРИФЕРИЯ
+          </text>
+
+          <rect
+            x="200"
+            y="328"
+            width="880"
+            height="112"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="200" y="332" width="68" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="234"
+            y="341"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            ПРИЛОЖЕНИЕ
+          </text>
+
+          <rect
+            x="200"
+            y="456"
+            width="880"
+            height="112"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="200" y="460" width="68" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="234"
+            y="469"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            ХРАНЕНИЕ
+          </text>
+
+          <!-- Arrows -->
+          <path
+            d="M 595,160 V 188 H 320 V 224"
+            fill="none"
+            stroke="#9dad6b"
+            stroke-width="1.2"
+            marker-end="url(#arrow-link)"
+          />
+          <line
+            x1="685"
+            y1="160"
+            x2="685"
+            y2="224"
+            stroke="#9dad6b"
+            stroke-width="1.2"
+            marker-end="url(#arrow-link)"
+          />
+          <line
+            x1="640"
+            y1="288"
+            x2="640"
+            y2="352"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <line
+            x1="730"
+            y1="384"
+            x2="870"
+            y2="384"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <path
+            d="M 590,416 V 448 H 320 V 480"
+            fill="none"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <line
+            x1="640"
+            y1="416"
+            x2="640"
+            y2="480"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <path
+            d="M 690,416 V 448 H 960 V 480"
+            fill="none"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <line
+            x1="410"
+            y1="512"
+            x2="550"
+            y2="512"
+            stroke="#a8b098"
+            stroke-width="1"
+            stroke-dasharray="4,3"
+            marker-end="url(#arrow)"
+          />
+
+          <!-- Arrow labels -->
+          <rect x="424" y="168" width="44" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="446"
+            y="178"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            STATIC
+          </text>
+
+          <rect x="693" y="184" width="32" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="709"
+            y="194"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            API
+          </text>
+
+          <rect x="648" y="312" width="48" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="672"
+            y="322"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            BALANCE
+          </text>
+
+          <rect x="764" y="364" width="40" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="784"
+            y="374"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            STATE
+          </text>
+
+          <rect x="424" y="428" width="40" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="444"
+            y="438"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            WRITE
+          </text>
+
+          <rect x="648" y="440" width="32" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="664"
+            y="450"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            READ
+          </text>
+
+          <rect x="796" y="428" width="36" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="814"
+            y="438"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            BLOB
+          </text>
+
+          <rect x="452" y="492" width="28" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="466"
+            y="502"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            WAL
+          </text>
+
+          <!-- Node: Browser -->
+          <rect x="550" y="96" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="550"
+            y="96"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(168,176,152,0.10)"
+            stroke="#80926e"
+            stroke-width="1"
+          />
+          <rect
+            x="558"
+            y="104"
+            width="40"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(128,146,110,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="578"
+            y="113"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            WEB
+          </text>
+          <text
+            x="640"
+            y="132"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Браузер
+          </text>
+          <text
+            x="640"
+            y="148"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            пользователи
+          </text>
+
+          <!-- Node: CDN (new) -->
+          <rect x="230" y="224" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="230"
+            y="224"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <rect
+            x="238"
+            y="232"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="254"
+            y="241"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            EDGE
+          </text>
+          <rect
+            x="384"
+            y="232"
+            width="26"
+            height="12"
+            rx="2"
+            fill="rgba(138,154,91,0.15)"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="397"
+            y="241"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            NEW
+          </text>
+          <text
+            x="320"
+            y="260"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            CDN
+          </text>
+          <text
+            x="320"
+            y="276"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            SPA · immutable
+          </text>
+
+          <!-- Node: LB (new) -->
+          <rect x="550" y="224" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="550"
+            y="224"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <rect
+            x="558"
+            y="232"
+            width="28"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="572"
+            y="241"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            LB
+          </text>
+          <rect
+            x="704"
+            y="232"
+            width="26"
+            height="12"
+            rx="2"
+            fill="rgba(138,154,91,0.15)"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="717"
+            y="241"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            NEW
+          </text>
+          <text
+            x="640"
+            y="260"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Load Balancer
+          </text>
+          <text
+            x="640"
+            y="276"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            TLS · маршрутизация
+          </text>
+
+          <!-- Node: API xN (focal) -->
+          <rect x="550" y="352" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="550"
+            y="352"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.12)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+          />
+          <rect
+            x="558"
+            y="360"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="574"
+            y="369"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            APP
+          </text>
+          <text
+            x="640"
+            y="388"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            API ×N
+          </text>
+          <text
+            x="640"
+            y="404"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            Fastify · stateless
+          </text>
+
+          <!-- Node: Redis (new) -->
+          <rect x="870" y="352" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="870"
+            y="352"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <rect
+            x="878"
+            y="360"
+            width="40"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="898"
+            y="369"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            CACHE
+          </text>
+          <rect
+            x="1024"
+            y="360"
+            width="26"
+            height="12"
+            rx="2"
+            fill="rgba(138,154,91,0.15)"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="1037"
+            y="369"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            NEW
+          </text>
+          <text
+            x="960"
+            y="388"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Redis
+          </text>
+          <text
+            x="960"
+            y="404"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            сессии · rate-limit
+          </text>
+
+          <!-- Node: Postgres primary -->
+          <rect x="230" y="480" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="230"
+            y="480"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#a8b098"
+            stroke-width="1"
+          />
+          <rect
+            x="238"
+            y="488"
+            width="28"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(168,176,152,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="252"
+            y="497"
+            fill="#a8b098"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            DB
+          </text>
+          <text
+            x="320"
+            y="516"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Postgres · primary
+          </text>
+          <text
+            x="320"
+            y="532"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            записи · WAL
+          </text>
+
+          <!-- Node: Postgres replica (new) -->
+          <rect x="550" y="480" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="550"
+            y="480"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <rect
+            x="558"
+            y="488"
+            width="28"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="572"
+            y="497"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            DB
+          </text>
+          <rect
+            x="704"
+            y="488"
+            width="26"
+            height="12"
+            rx="2"
+            fill="rgba(138,154,91,0.15)"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="717"
+            y="497"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            NEW
+          </text>
+          <text
+            x="640"
+            y="516"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Postgres · replica
+          </text>
+          <text
+            x="640"
+            y="532"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            чтение · failover
+          </text>
+
+          <!-- Node: S3 (new) -->
+          <rect x="870" y="480" width="180" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="870"
+            y="480"
+            width="180"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <rect
+            x="878"
+            y="488"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="894"
+            y="497"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            OBJ
+          </text>
+          <rect
+            x="1024"
+            y="488"
+            width="26"
+            height="12"
+            rx="2"
+            fill="rgba(138,154,91,0.15)"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="1037"
+            y="497"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            NEW
+          </text>
+          <text
+            x="960"
+            y="516"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Object storage
+          </text>
+          <text
+            x="960"
+            y="532"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            крупные blob'ы
+          </text>
+
+          <!-- Legend strip -->
+          <line
+            x1="40"
+            y1="636"
+            x2="1240"
+            y2="636"
+            stroke="rgba(232,234,228,0.10)"
+            stroke-width="0.8"
+          />
+          <text
+            x="40"
+            y="652"
+            fill="#a8b098"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            letter-spacing="0.18em"
+          >
+            LEGEND
+          </text>
+
+          <rect
+            x="40"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(138,154,91,0.12)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+          />
+          <text x="60" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Масштабируется
+          </text>
+
+          <rect
+            x="164"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+            stroke-dasharray="4,4"
+          />
+          <text x="184" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Добавлено
+          </text>
+
+          <rect
+            x="272"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#a8b098"
+            stroke-width="1"
+          />
+          <text x="292" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Хранилище
+          </text>
+
+          <line
+            x1="380"
+            y1="674"
+            x2="408"
+            y2="674"
+            stroke="#9dad6b"
+            stroke-width="1.2"
+            marker-end="url(#arrow-link)"
+          />
+          <text x="416" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            HTTPS / API
+          </text>
+
+          <line
+            x1="520"
+            y1="674"
+            x2="548"
+            y2="674"
+            stroke="#a8b098"
+            stroke-width="1"
+            stroke-dasharray="4,3"
+            marker-end="url(#arrow)"
+          />
+          <text x="556" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Репликация
+          </text>
+        </svg>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <p class="eyebrow">Масштабирование API</p>
+          <h3>Горизонталь почти бесплатна</h3>
+          <ul>
+            <li>
+              API уже stateless: сессия — HMAC-токен в HttpOnly cookie, ключ шифрования живёт на
+              клиенте, а не на сервере.
+            </li>
+            <li>
+              Единственное препятствие — in-memory rate-limit (README: «per process, resets on
+              restart»).
+            </li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Общий state-слой</p>
+          <h3>Redis между инстансами</h3>
+          <ul>
+            <li>
+              Сессии, счётчик попыток входа и блокировки — в общий Redis, чтобы реплики видели один
+              счётчик.
+            </li>
+            <li>
+              trustProxy=true только за своим LB, иначе клиент подделает X-Forwarded-For и обойдёт
+              throttle (находка из SECURITY.md §9.3).
+            </li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Данные</p>
+          <h3>Реплика + offload</h3>
+          <ul>
+            <li>Read replica по WAL + PITR-бэкапы; фейловер при отказе primary.</li>
+            <li>
+              Крупные blob'ы (payload до 4 МБ, bulk до 8 МБ) — в объектное хранилище, в БД только
+              ссылка.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

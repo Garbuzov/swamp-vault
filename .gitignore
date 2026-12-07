@@ -1,0 +1,58 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+/server/coverage
+/test-results
+/playwright-report
+/sandbox
+
+# playwright
+.playwright
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+*.key
+*.cer
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+dist
+csp.directive
+
+# --- Ops / deployment lives OUTSIDE this repo ---
+# Production server settings and the client-server wiring are kept in a separate,
+# private ops repository. See README "Deployment". Never commit server-specific
+# copies into this tree:
+/deploy/
+/swamp-vault-ops/
+
+# --- local scratch and design mockups (not shipped) ---
+/.shot/
+/design/
+# process artifacts: raw renders, previews, screenshot harness
+/design/gen/

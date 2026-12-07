@@ -1,0 +1,55 @@
+# Self-contained full-stack e2e harness: Postgres + API + Caddy serving the
+# built client and proxying /api. Binds only 127.0.0.1:8088, so it never clashes
+# with another Postgres/API already running on 5432/4000.
+#
+#   npm run e2e:build   # build dist/ with VITE_API_URL=/api
+#   npm run e2e:up      # start this stack
+#   npm run test:e2e    # baseURL points at http://127.0.0.1:8088
+#   npm run e2e:down
+name: swamp-vault-e2e
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: vault
+      POSTGRES_USER: vault
+      POSTGRES_PASSWORD: e2e-password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vault -d vault']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  server:
+    build:
+      context: ../server
+    environment:
+      DATABASE_URL: postgres://vault:e2e-password@postgres:5432/vault
+      VAULT_USER: admin
+      VAULT_PASSWORD: e2e-service-password-1
+      REGISTRATION_ENABLED: 'true'
+      # no outbound HIBP calls by default; set HIBP_ENABLED=true for a manual run
+      HIBP_ENABLED: ${HIBP_ENABLED:-false}
+      COOKIE_SECURE: 'false'
+      CORS_ORIGIN: http://127.0.0.1:8088
+      TRUST_PROXY: 'true'
+      NODE_ENV: production
+      PORT: '4000'
+      HOST: 0.0.0.0
+      # every test registers its own throwaway account, so the register/login
+      # limiter (10/15min per IP) must not fire during the suite
+      LOGIN_ATTEMPTS: '10000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - '127.0.0.1:8088:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../dist:/srv/vault:ro
+    depends_on:
+      - server

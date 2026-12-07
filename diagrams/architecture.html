@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Swamp Vault · Текущая архитектура</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --color-paper: #0b0f0a;
+        --color-panel: #10150e;
+        --color-surface: #161c13;
+        --color-ink: #e8eae4;
+        --color-muted: #a8b098;
+        --color-soft: #80926e;
+        --color-accent: #8a9a5b;
+        --font-sans: 'Inter', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      }
+      body {
+        font-family: var(--font-sans);
+        background: var(--color-paper);
+        color: var(--color-ink);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 2rem;
+      }
+      .frame {
+        max-width: 1280px;
+        width: 100%;
+      }
+      .diagram-container {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        margin-bottom: 0.5rem;
+      }
+      h1 {
+        font-family: var(--font-sans);
+        font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--color-ink);
+        margin-bottom: 0.5rem;
+      }
+      .subtitle {
+        font-family: var(--font-sans);
+        font-size: 0.95rem;
+        color: var(--color-muted);
+        max-width: 68ch;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+      }
+      svg {
+        width: 100%;
+        min-width: 1280px;
+        display: block;
+      }
+      @media print {
+        .diagram-container {
+          overflow-x: visible;
+        }
+        svg {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <p class="eyebrow">Архитектура · Swamp Vault</p>
+      <h1>Текущая архитектура</h1>
+      <p class="subtitle">
+        Zero-knowledge хранилище: шифрование целиком на клиенте, сервер и БД держат только
+        непрозрачные blob'ы. Мастер-пароль и ключи не покидают браузер.
+      </p>
+
+      <div class="diagram-container">
+        <svg
+          viewBox="0 0 1280 768"
+          xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-labelledby="architecture-title architecture-desc"
+        >
+          <title id="architecture-title">Текущая архитектура Swamp Vault</title>
+          <desc id="architecture-desc">
+            Схема: React SPA и криптоядро в браузере шифруют данные и через Caddy и Fastify
+            отправляют шифротекст в PostgreSQL; мастер-ключ остаётся в браузере.
+          </desc>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#a8b098" />
+            </marker>
+            <marker
+              id="arrow-accent"
+              markerWidth="8"
+              markerHeight="6"
+              refX="7"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 8 3, 0 6" fill="#8a9a5b" />
+            </marker>
+            <marker
+              id="arrow-link"
+              markerWidth="8"
+              markerHeight="6"
+              refX="7"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 8 3, 0 6" fill="#9dad6b" />
+            </marker>
+          </defs>
+
+          <rect width="100%" height="100%" fill="#0b0f0a" />
+
+          <!-- Zones -->
+          <rect
+            x="40"
+            y="168"
+            width="300"
+            height="264"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="40" y="172" width="56" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="68"
+            y="181"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            БРАУЗЕР
+          </text>
+
+          <rect
+            x="380"
+            y="168"
+            width="340"
+            height="264"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="380" y="172" width="56" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="408"
+            y="181"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            СЕРВЕР
+          </text>
+
+          <rect
+            x="760"
+            y="168"
+            width="260"
+            height="264"
+            rx="8"
+            fill="rgba(232,234,228,0.02)"
+            stroke="rgba(232,234,228,0.08)"
+            stroke-width="0.8"
+          />
+          <rect x="760" y="172" width="56" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="788"
+            y="181"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.14em"
+          >
+            ДАННЫЕ
+          </text>
+
+          <!-- Arrows first (behind boxes) -->
+          <!-- SPA -> Crypto (internal seal, in-browser) -->
+          <line
+            x1="190"
+            y1="264"
+            x2="190"
+            y2="336"
+            stroke="#a8b098"
+            stroke-width="1"
+            stroke-dasharray="4,3"
+            marker-end="url(#arrow)"
+          />
+          <!-- SPA -> Caddy (trust boundary, ciphertext only) -->
+          <line
+            x1="316"
+            y1="232"
+            x2="424"
+            y2="232"
+            stroke="#8a9a5b"
+            stroke-width="1.4"
+            marker-end="url(#arrow-accent)"
+          />
+          <!-- Caddy -> API -->
+          <line
+            x1="550"
+            y1="264"
+            x2="550"
+            y2="336"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+          <!-- API -> Postgres -->
+          <line
+            x1="676"
+            y1="368"
+            x2="784"
+            y2="368"
+            stroke="#a8b098"
+            stroke-width="1.2"
+            marker-end="url(#arrow)"
+          />
+
+          <!-- Arrow labels -->
+          <rect x="200" y="292" width="56" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="228"
+            y="302"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            AES-GCM
+          </text>
+
+          <rect x="340" y="212" width="60" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="370"
+            y="222"
+            fill="#8a9a5b"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            CIPHERTEXT
+          </text>
+
+          <rect x="560" y="292" width="52" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="586"
+            y="302"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            /api/*
+          </text>
+
+          <rect x="700" y="348" width="60" height="12" rx="2" fill="#0b0f0a" />
+          <text
+            x="730"
+            y="358"
+            fill="#80926e"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.06em"
+          >
+            SQL · BLOB
+          </text>
+
+          <!-- Annotation: trust boundary -->
+          <text
+            x="370"
+            y="112"
+            fill="#a8b098"
+            font-size="11"
+            font-family="'Inter', sans-serif"
+            font-style="italic"
+            text-anchor="middle"
+          >
+            Граница доверия — через неё идут шифротекст, verifier и KDF-параметры
+          </text>
+
+          <!-- Node: SPA -->
+          <rect x="64" y="200" width="252" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="64"
+            y="200"
+            width="252"
+            height="64"
+            rx="6"
+            fill="#161c13"
+            stroke="#e8eae4"
+            stroke-width="1"
+          />
+          <rect
+            x="72"
+            y="208"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(232,234,228,0.40)"
+            stroke-width="0.8"
+          />
+          <text
+            x="88"
+            y="217"
+            fill="#e8eae4"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            WEB
+          </text>
+          <text
+            x="190"
+            y="236"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Клиент · SPA
+          </text>
+          <text
+            x="190"
+            y="252"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            React 19 · Vite
+          </text>
+
+          <!-- Node: Crypto (focal) -->
+          <rect x="64" y="336" width="252" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="64"
+            y="336"
+            width="252"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.12)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+          />
+          <rect
+            x="72"
+            y="344"
+            width="40"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(138,154,91,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="92"
+            y="353"
+            fill="#8a9a5b"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            CRYPT
+          </text>
+          <text
+            x="190"
+            y="372"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Криптоядро
+          </text>
+          <text
+            x="190"
+            y="388"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            Argon2id · AES-256-GCM
+          </text>
+
+          <!-- Node: Caddy (edge) -->
+          <rect x="424" y="200" width="252" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="424"
+            y="200"
+            width="252"
+            height="64"
+            rx="6"
+            fill="rgba(232,234,228,0.03)"
+            stroke="rgba(232,234,228,0.32)"
+            stroke-width="1"
+          />
+          <rect
+            x="432"
+            y="208"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(232,234,228,0.22)"
+            stroke-width="0.8"
+          />
+          <text
+            x="448"
+            y="217"
+            fill="#80926e"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            EDGE
+          </text>
+          <text
+            x="550"
+            y="236"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            Caddy
+          </text>
+          <text
+            x="550"
+            y="252"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            TLS 1.3 · HSTS · CSP
+          </text>
+
+          <!-- Node: API (backend) -->
+          <rect x="424" y="336" width="252" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="424"
+            y="336"
+            width="252"
+            height="64"
+            rx="6"
+            fill="#161c13"
+            stroke="#e8eae4"
+            stroke-width="1"
+          />
+          <rect
+            x="432"
+            y="344"
+            width="32"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(232,234,228,0.40)"
+            stroke-width="0.8"
+          />
+          <text
+            x="448"
+            y="353"
+            fill="#e8eae4"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            API
+          </text>
+          <text
+            x="550"
+            y="372"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            API · Fastify
+          </text>
+          <text
+            x="550"
+            y="388"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            auth · vault · rewrap · check-password
+          </text>
+
+          <!-- Node: Postgres (store) -->
+          <rect x="784" y="336" width="212" height="64" rx="6" fill="#0b0f0a" />
+          <rect
+            x="784"
+            y="336"
+            width="212"
+            height="64"
+            rx="6"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#a8b098"
+            stroke-width="1"
+          />
+          <rect
+            x="792"
+            y="344"
+            width="28"
+            height="12"
+            rx="2"
+            fill="transparent"
+            stroke="rgba(168,176,152,0.50)"
+            stroke-width="0.8"
+          />
+          <text
+            x="806"
+            y="353"
+            fill="#a8b098"
+            font-size="7"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+            letter-spacing="0.08em"
+          >
+            DB
+          </text>
+          <text
+            x="890"
+            y="372"
+            fill="#e8eae4"
+            font-size="12"
+            font-weight="600"
+            font-family="'Inter', sans-serif"
+            text-anchor="middle"
+          >
+            PostgreSQL
+          </text>
+          <text
+            x="890"
+            y="388"
+            fill="#a8b098"
+            font-size="9"
+            font-family="'JetBrains Mono', monospace"
+            text-anchor="middle"
+          >
+            4 таблицы · шифртекст + verifier
+          </text>
+
+          <!-- Note inside data zone -->
+          <text
+            x="890"
+            y="240"
+            fill="#80926e"
+            font-size="10"
+            font-family="'Inter', sans-serif"
+            font-style="italic"
+            text-anchor="middle"
+          >
+            ни ключа, ни plaintext
+          </text>
+
+          <!-- Legend strip -->
+          <line
+            x1="40"
+            y1="636"
+            x2="1240"
+            y2="636"
+            stroke="rgba(232,234,228,0.10)"
+            stroke-width="0.8"
+          />
+          <text
+            x="40"
+            y="652"
+            fill="#a8b098"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            letter-spacing="0.18em"
+          >
+            LEGEND
+          </text>
+
+          <rect
+            x="40"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(138,154,91,0.12)"
+            stroke="#8a9a5b"
+            stroke-width="1"
+          />
+          <text x="60" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Криптоядро (клиент)
+          </text>
+
+          <rect
+            x="200"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="#161c13"
+            stroke="#e8eae4"
+            stroke-width="1"
+          />
+          <text x="220" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Сервис
+          </text>
+
+          <rect
+            x="296"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(138,154,91,0.06)"
+            stroke="#a8b098"
+            stroke-width="1"
+          />
+          <text x="316" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Хранилище
+          </text>
+
+          <rect
+            x="400"
+            y="668"
+            width="14"
+            height="10"
+            rx="2"
+            fill="rgba(232,234,228,0.03)"
+            stroke="rgba(232,234,228,0.32)"
+            stroke-width="1"
+          />
+          <text x="420" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Edge / proxy
+          </text>
+
+          <line
+            x1="528"
+            y1="674"
+            x2="556"
+            y2="674"
+            stroke="#8a9a5b"
+            stroke-width="1.4"
+            marker-end="url(#arrow-accent)"
+          />
+          <text x="564" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Граница доверия
+          </text>
+
+          <line
+            x1="672"
+            y1="674"
+            x2="700"
+            y2="674"
+            stroke="#a8b098"
+            stroke-width="1"
+            stroke-dasharray="4,3"
+            marker-end="url(#arrow)"
+          />
+          <text x="708" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            Локально / в памяти
+          </text>
+
+          <line
+            x1="852"
+            y1="674"
+            x2="880"
+            y2="674"
+            stroke="#9dad6b"
+            stroke-width="1.2"
+            marker-end="url(#arrow-link)"
+          />
+          <text x="888" y="676" fill="#a8b098" font-size="8.5" font-family="'Inter', sans-serif">
+            HTTPS / API
+          </text>
+
+          <!-- Verified strip -->
+          <line
+            x1="40"
+            y1="700"
+            x2="1240"
+            y2="700"
+            stroke="rgba(232,234,228,0.10)"
+            stroke-width="0.8"
+          />
+          <text
+            x="40"
+            y="718"
+            fill="#8a9a5b"
+            font-size="8"
+            font-family="'JetBrains Mono', monospace"
+            letter-spacing="0.18em"
+          >
+            ПРОВЕРЕНО · 05.12.2026
+          </text>
+          <text x="40" y="736" fill="#a8b098" font-size="9.5" font-family="'Inter', sans-serif">
+            TLS — только 1.3, TLS 1.2 отбивается на edge; гибрид X25519MLKEM768 — когда клиент его
+            предлагает, иначе классический X25519.
+          </text>
+          <text x="40" y="752" fill="#a8b098" font-size="9.5" font-family="'Inter', sans-serif">
+            RSA / ECDH / ECDSA / Ed25519 в схеме нет: ключи выводятся из Argon2id и никогда не
+            транспортируются.
+          </text>
+        </svg>
+      </div>
+    </div>
+  </body>
+</html>

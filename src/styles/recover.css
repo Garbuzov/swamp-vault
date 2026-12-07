@@ -1,0 +1,210 @@
+/* Swamp Vault — offline backup viewer. Tokens come from globals.css. */
+
+.recover {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background:
+    radial-gradient(
+      900px 620px at 50% -12%,
+      color-mix(in srgb, var(--moss) 22%, transparent),
+      transparent 62%
+    ),
+    var(--bg);
+}
+
+.recover-card {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.recover-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.recover-head .mark-lg {
+  width: 44px;
+  height: 44px;
+  color: var(--moss);
+}
+
+.recover-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.recover-head .sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 46ch;
+}
+
+.recover-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 30px 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-lg);
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.recover-drop:hover {
+  border-color: var(--moss);
+  background: var(--accent-soft);
+}
+
+.recover-drop svg {
+  width: 22px;
+  height: 22px;
+  color: var(--moss);
+}
+
+.recover-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r);
+}
+
+.recover-file svg {
+  width: 16px;
+  height: 16px;
+  color: var(--moss);
+  flex: none;
+}
+
+.recover-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.recover-file .link {
+  background: transparent;
+  border: 0;
+  color: var(--moss-hover);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.recover-file .link:hover {
+  text-decoration: underline;
+}
+
+.recover-meta {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.recover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recover-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r);
+}
+
+.recover-entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recover-entry-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recover-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.recover-row .lbl {
+  color: var(--muted-2);
+  font-size: 12px;
+}
+
+.recover-row .val {
+  color: var(--fg);
+  font-size: 14px;
+  word-break: break-word;
+  min-width: 0;
+}
+
+.recover-row .val.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.recover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.recover-foot {
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .recover-card {
+    padding: 22px;
+  }
+
+  .recover-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .recover-row .lbl {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,1389 @@
+/* ============================================================
+   Swamp Vault — landing «спуск» (v4).
+   Tokens: globals.css; component primitives: ui.css. This file adds
+   only the scene layers, the descent blocks and the depth gauge.
+   ============================================================ */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- оболочка страницы ---------- */
+.landing {
+  --depth-0: #060d09;
+  --depth-1: #0a130e;
+  --depth-2: #090f0b;
+  --depth-3: #070a07;
+  --depth-4: #0b0805;
+  --chest: #d9a441;
+
+  position: relative;
+  overflow-x: clip;
+  background: var(--depth-0);
+  color: var(--fg);
+}
+
+/* ---------- skip ---------- */
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--moss);
+  color: var(--on-accent);
+  border-radius: var(--r);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------- зоны-слои ---------- */
+.zone {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(64px, 8vw, 110px);
+  scroll-margin-top: 76px;
+}
+
+.z-surface {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 104px;
+  background:
+    radial-gradient(1100px 620px at 74% 2%, rgba(232, 255, 192, 0.05), transparent 62%),
+    linear-gradient(180deg, #0c1610 0%, #0a1210 44%, #0a130e 100%);
+}
+
+.z-water {
+  background: linear-gradient(180deg, var(--depth-1) 0%, #0a120d 55%, var(--depth-2) 100%);
+}
+
+.z-silt {
+  background: linear-gradient(180deg, var(--depth-2) 0%, #080d09 55%, var(--depth-3) 100%);
+}
+
+.z-peat {
+  background: linear-gradient(180deg, var(--depth-3) 0%, #090705 55%, var(--depth-4) 100%);
+}
+
+.z-floor {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--depth-4);
+  padding-block: clamp(36px, 4vw, 56px);
+  border-top: 1px solid color-mix(in srgb, var(--chest) 18%, transparent);
+}
+
+/* ---------- сцена ---------- */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.zone > .container,
+.zone > .hero-inner,
+.zone > .waterline,
+.zone > .wl-note,
+.z-floor > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 0 · поверхность: звёзды, туман ---------- */
+.stars,
+.stars span {
+  position: absolute;
+}
+
+.stars {
+  inset: 0;
+}
+
+.stars span {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: rgba(218, 247, 166, 0.55);
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.fog {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: 16%;
+  height: 48%;
+  background: radial-gradient(closest-side, rgba(138, 154, 91, 0.16), transparent 72%);
+  filter: blur(34px);
+  animation: fogDrift 26s ease-in-out infinite alternate;
+}
+
+@keyframes fogDrift {
+  from {
+    transform: translateX(-3%);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(3%);
+    opacity: 1;
+  }
+}
+
+/* ---------- луна ---------- */
+.moon {
+  position: absolute;
+  right: 12%;
+  top: 9%;
+  width: 96px;
+  height: 96px;
+}
+
+.moon-halo {
+  position: absolute;
+  inset: -300px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(232, 255, 192, 0.4),
+    rgba(198, 226, 148, 0.12) 24%,
+    rgba(159, 185, 118, 0.04) 62%,
+    rgba(138, 154, 91, 0) 100%
+  );
+  animation: moonBreath 12s ease-in-out infinite;
+}
+
+.moon-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 42% 40%,
+    #f4ffdd 0%,
+    #e6f6c4 60%,
+    rgba(230, 246, 196, 0) 100%
+  );
+  box-shadow: 0 0 26px rgba(232, 255, 192, 0.55);
+}
+
+@keyframes moonBreath {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- туман полосами ---------- */
+.fog-banks {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.fog-banks svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- рогоз ---------- */
+.cattails {
+  position: absolute;
+  bottom: 0;
+  width: 220px;
+  height: 430px;
+}
+
+.cattails-left {
+  left: -10px;
+}
+
+.cattails-right {
+  right: -10px;
+  transform: scaleX(-1);
+}
+
+.cattail {
+  position: absolute;
+  bottom: 0;
+  transform-origin: bottom center;
+  animation: sway 7s ease-in-out infinite;
+}
+
+/* ---------- кувшинки ---------- */
+.lilies {
+  position: absolute;
+  inset: 0;
+}
+
+.lily {
+  position: absolute;
+  display: block;
+  animation: bob 6s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1deg);
+  }
+}
+
+/* ---------- светлячки ---------- */
+.fireflies {
+  position: absolute;
+  inset: 0;
+}
+
+.ff {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(218, 247, 166, 0.95), rgba(218, 247, 166, 0) 70%);
+  animation: fireflyFloat 10s ease-in-out infinite;
+}
+
+@keyframes fireflyFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.15;
+  }
+  25% {
+    transform: translate(14px, -18px);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(-10px, -34px);
+    opacity: 0.4;
+  }
+  75% {
+    transform: translate(18px, -12px);
+    opacity: 0.8;
+  }
+}
+
+/* ---------- камыш ---------- */
+.reeds {
+  position: absolute;
+  bottom: 0;
+  width: 240px;
+  height: 380px;
+}
+
+.reeds-left {
+  left: -10px;
+}
+
+.reeds-right {
+  right: -10px;
+  transform: scaleX(-1);
+}
+
+.blade {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1d2a18, #0a120c);
+  transform-origin: bottom center;
+  animation: sway 6s ease-in-out infinite;
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+
+/* ---------- линия воды ---------- */
+.waterline {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  max-width: var(--container);
+  margin: clamp(40px, 6vh, 72px) auto 0;
+  padding-inline: var(--gutter);
+}
+
+.wl-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(218, 247, 166, 0.34), transparent);
+}
+
+.wl-label {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  white-space: nowrap;
+}
+
+.wl-note {
+  text-align: center;
+  margin: var(--s3) 0 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--moss);
+}
+
+/* ---------- 1 · вода: каустика, пузырьки ---------- */
+.caustics {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  opacity: 0.5;
+}
+
+.caustics i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(218, 247, 166, 0.16), transparent 74%);
+  filter: blur(24px);
+  animation: causticDrift 18s ease-in-out infinite alternate;
+}
+
+.caustics i:nth-child(1) {
+  left: 8%;
+  top: 12%;
+  width: 34%;
+  height: 42%;
+  animation-duration: 21s;
+}
+
+.caustics i:nth-child(2) {
+  right: 12%;
+  top: 34%;
+  width: 30%;
+  height: 38%;
+  animation-duration: 17s;
+  animation-delay: -6s;
+}
+
+.caustics i:nth-child(3) {
+  left: 34%;
+  bottom: 8%;
+  width: 38%;
+  height: 34%;
+  animation-duration: 24s;
+  animation-delay: -11s;
+}
+
+@keyframes causticDrift {
+  from {
+    transform: translate(-3%, 2%) scale(1);
+  }
+  to {
+    transform: translate(3%, -2%) scale(1.12);
+  }
+}
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(218, 247, 166, 0.35);
+  background: radial-gradient(circle at 32% 30%, rgba(218, 247, 166, 0.28), transparent 60%);
+  animation: rise linear infinite;
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-560px) translateX(18px);
+    opacity: 0;
+  }
+}
+
+.roots {
+  position: absolute;
+  inset: 0;
+}
+
+.root {
+  position: absolute;
+  top: -8%;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, #10180d 20%, #0a120b 80%, transparent);
+  opacity: 0.7;
+}
+
+/* ---------- 2 · ил: частицы ---------- */
+.specks {
+  position: absolute;
+  inset: 0;
+}
+
+.speck {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(138, 154, 91, 0.35);
+  animation: drift linear infinite;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.5;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate(-30px, 26px);
+    opacity: 0;
+  }
+}
+
+/* ---------- 3 · торф: споры, свечение ---------- */
+.spores {
+  position: absolute;
+  inset: 0;
+}
+
+.spore {
+  position: absolute;
+  bottom: -8px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 164, 65, 0.85), rgba(217, 164, 65, 0) 70%);
+  animation: sporeRise linear infinite;
+}
+
+@keyframes sporeRise {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-420px) translateX(-14px);
+    opacity: 0;
+  }
+}
+
+.chest-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: min(720px, 92vw);
+  height: 460px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(217, 164, 65, 0.22),
+    rgba(217, 164, 65, 0.06) 55%,
+    transparent 78%
+  );
+  filter: blur(18px);
+  animation: glowPulse 6s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+/* ---------- hero ---------- */
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: min(840px, calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: var(--s4);
+}
+
+.hero-inner .hero-title {
+  font-size: clamp(40px, 6vw, 72px);
+  line-height: 1.02;
+  text-shadow: 0 2px 50px rgba(0, 0, 0, 0.6);
+}
+
+.hero-inner .lead {
+  max-width: 56ch;
+  color: #c2c9b8;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.65);
+}
+
+.hero-inner .trust {
+  justify-content: center;
+}
+
+.hero-cta {
+  justify-content: center;
+}
+
+/* ---------- появление ---------- */
+.landing.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.landing.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* клавиатура не должна упираться в невидимую кнопку */
+.landing.js .reveal:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-inner .reveal:nth-child(1) {
+  transition-delay: 0.02s;
+}
+.hero-inner .reveal:nth-child(2) {
+  transition-delay: 0.1s;
+}
+.hero-inner .reveal:nth-child(3) {
+  transition-delay: 0.18s;
+}
+.hero-inner .reveal:nth-child(4) {
+  transition-delay: 0.26s;
+}
+.hero-inner .reveal:nth-child(5) {
+  transition-delay: 0.34s;
+}
+
+/* ---------- контент зон ---------- */
+.zone-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  max-width: 62ch;
+  margin-bottom: var(--s6);
+}
+
+.zone-head .h2,
+.zone-copy .h2 {
+  font-size: clamp(26px, 3.4vw, 40px);
+  line-height: 1.12;
+}
+
+.zone-copy {
+  gap: var(--s4);
+}
+
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.facts li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.facts .mono {
+  color: var(--moss);
+  font-size: 12px;
+  padding-top: 3px;
+}
+
+/* ---------- облако сервера ---------- */
+.fog-box {
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: 0 50px 130px -80px rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(4px);
+}
+
+.fog-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.fog-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.blob {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r);
+}
+
+.blob .id,
+.blob .sz {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted-2);
+  white-space: nowrap;
+}
+
+.blurline {
+  height: 9px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--moss) 22%, transparent),
+    color-mix(in srgb, var(--moss) 6%, transparent)
+  );
+  filter: blur(2.4px);
+}
+
+.fog-empty {
+  padding: 4px 6px 2px;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.fog-foot {
+  display: flex;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+
+/* ---------- шаги ---------- */
+.steps2 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s5);
+}
+
+.step2 {
+  position: relative;
+  padding-top: 20px;
+}
+
+.step2 .n {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--moss);
+}
+
+.step2 h3 {
+  font-size: 15px;
+  margin: 10px 0 6px;
+}
+
+.step2 p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.step2:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: calc(-1 * var(--s5));
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* ---------- финал ---------- */
+.finale {
+  display: grid;
+  grid-template-columns: minmax(260px, 400px) 1fr;
+  align-items: center;
+  gap: clamp(32px, 6vw, 84px);
+}
+
+.finale-art {
+  position: relative;
+}
+
+.chest-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.6));
+}
+
+.finale-copy {
+  gap: var(--s4);
+  max-width: 54ch;
+}
+
+/* ---------- дно: строка футера ---------- */
+.floor-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  text-align: center;
+}
+
+.pagefoot-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- глубиномер ---------- */
+.gauge {
+  position: fixed;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  height: 250px;
+}
+
+.gauge-track {
+  position: relative;
+  display: block;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--border) 8%,
+    var(--border) 92%,
+    transparent
+  );
+}
+
+.gauge-dot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 12px rgba(218, 247, 166, 0.85);
+  transition: transform 0.18s ease-out;
+}
+
+.gauge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.gauge-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gauge-list a {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  transition: color 0.15s ease-out;
+}
+
+.gauge-list a:hover,
+.gauge-list a.active {
+  color: var(--fg);
+}
+
+.gauge-read {
+  position: absolute;
+  left: 0;
+  bottom: -30px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--moss-hover);
+  white-space: nowrap;
+}
+
+/* ---------- звук ---------- */
+.sound {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 50px -30px rgba(0, 0, 0, 0.9);
+}
+
+.sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.sound-toggle:hover {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.sound-toggle:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.sound-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sound-toggle .ico-on {
+  display: none;
+}
+
+.sound.is-on .sound-toggle {
+  color: var(--moss-hover);
+}
+
+.sound.is-on .sound-toggle .ico-off {
+  display: none;
+}
+
+.sound.is-on .sound-toggle .ico-on {
+  display: block;
+}
+
+.sound-vol {
+  width: 84px;
+  accent-color: var(--moss);
+  cursor: pointer;
+}
+
+.sound-state {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+  white-space: nowrap;
+  min-width: 74px;
+}
+
+.sound.is-on .sound-state {
+  color: var(--moss-hover);
+}
+
+/* ---------- зерно ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* ---------- растровые слои ---------- */
+.gfx {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* лучи и боке на поверхности */
+.gfx-rays {
+  right: 6%;
+  top: 0;
+  width: 46%;
+  height: 62%;
+  object-fit: cover;
+  object-position: top right;
+  mix-blend-mode: screen;
+  opacity: 0.1;
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0%, #000 50%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, #000 0%, #000 50%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* боке: CSS-точки с лёгким дрейфом, без растра */
+.bokeh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bokeh::before,
+.bokeh::after {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background-image:
+    radial-gradient(circle at 8% 62%, rgba(218, 247, 166, 0.22) 0 5px, transparent 6px),
+    radial-gradient(circle at 18% 74%, rgba(218, 247, 166, 0.16) 0 3px, transparent 4px),
+    radial-gradient(circle at 27% 58%, rgba(218, 247, 166, 0.2) 0 7px, transparent 8px),
+    radial-gradient(circle at 38% 80%, rgba(218, 247, 166, 0.12) 0 4px, transparent 5px),
+    radial-gradient(circle at 49% 66%, rgba(218, 247, 166, 0.18) 0 6px, transparent 7px),
+    radial-gradient(circle at 61% 78%, rgba(218, 247, 166, 0.14) 0 3px, transparent 4px),
+    radial-gradient(circle at 72% 60%, rgba(218, 247, 166, 0.2) 0 6px, transparent 7px),
+    radial-gradient(circle at 84% 72%, rgba(218, 247, 166, 0.12) 0 4px, transparent 5px),
+    radial-gradient(circle at 93% 64%, rgba(218, 247, 166, 0.16) 0 3px, transparent 4px);
+  filter: blur(2px);
+  opacity: 0.55;
+  animation: bokehDrift 22s ease-in-out infinite alternate;
+}
+
+.bokeh::after {
+  inset: -18%;
+  background-position: 40% 30%;
+  filter: blur(5px);
+  opacity: 0.3;
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes bokehDrift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-14px, -22px, 0);
+  }
+}
+
+/* каустика: ниже кромки воды, плавно проявляется */
+.gfx-caustics {
+  left: 0;
+  right: 0;
+  top: 16%;
+  height: 84%;
+  width: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 1.2s ease-out;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 88%, transparent 100%);
+}
+
+.gfx-caustics.in {
+  opacity: 0.1;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .landing .reveal,
+  .landing .gfx-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- адаптив ---------- */
+@media (max-width: 1279px) {
+  .gauge {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+    gap: var(--s6);
+  }
+
+  .grid-3 {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+
+  .finale {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+
+  .finale-art {
+    width: min(320px, 82%);
+    margin-inline: auto;
+    order: 2;
+  }
+
+  .finale-copy {
+    order: 1;
+  }
+
+  .steps2 {
+    grid-template-columns: 1fr;
+    gap: var(--s5);
+  }
+
+  .step2 {
+    padding: 0 0 0 38px;
+  }
+
+  .step2 .n {
+    position: absolute;
+    left: 0;
+    top: 1px;
+  }
+
+  .step2:not(:last-child)::after {
+    display: none;
+  }
+
+  .step2:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 22px;
+    bottom: calc(-1 * var(--s5) + 4px);
+    width: 1px;
+    background: var(--border);
+  }
+
+  .reeds {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 900px) {
+  .z-floor {
+    padding-bottom: 84px;
+  }
+}
+
+@media (max-width: 640px) {
+  .z-surface {
+    padding-top: 88px;
+  }
+
+  .moon {
+    width: 66px;
+    height: 66px;
+    right: 7%;
+    top: 7%;
+  }
+
+  .moon-halo {
+    inset: -180px;
+  }
+
+  .cattails {
+    width: 110px;
+    height: 320px;
+  }
+
+  .hero-inner .lead {
+    font-size: 15px;
+  }
+
+  .hero-cta {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .hero-cta .btn {
+    width: 100%;
+  }
+
+  .waterline {
+    margin-top: var(--s5);
+  }
+
+  .wl-label {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+  }
+
+  .gfx-rays {
+    opacity: 0.12;
+    width: 70%;
+  }
+
+  .bokeh::before {
+    opacity: 0.35;
+  }
+
+  .floor-copy {
+    gap: var(--s2);
+  }
+
+  .sound {
+    right: 12px;
+    bottom: 12px;
+    padding: 6px 10px;
+  }
+
+  .sound-vol {
+    width: 64px;
+  }
+
+  .sound-state {
+    min-width: 0;
+    display: none;
+  }
+}
+
+/* ============================================================
+   /tech — служебная страница технических деталей.
+   Она делит этот файл, потому что использует ту же сцену-оболочку.
+   ============================================================ */
+
+/* ---------- tech intro ---------- */
+.tech-intro {
+  padding-block: clamp(96px, 12vh, 140px) clamp(40px, 5vw, 64px);
+}
+
+.tech-intro-inner {
+  max-width: 62ch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.tech-title {
+  font-size: clamp(34px, 4.6vw, 52px);
+}
+
+/* ---------- схемы-«таблички» ---------- */
+.tabs2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--s4);
+}
+
+.tab2 {
+  padding: 8px 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    background 0.15s ease-out;
+}
+
+.tab2:hover {
+  color: var(--fg);
+  border-color: var(--border);
+}
+
+.tab2[aria-selected='true'] {
+  color: var(--fg);
+  border-color: var(--moss);
+  background: var(--accent-soft);
+}
+
+.tab2:focus-visible {
+  outline: 2px solid var(--moss-hover);
+  outline-offset: 2px;
+}
+
+.tablet {
+  margin: 0;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow:
+    inset 0 0 90px -50px rgba(138, 154, 91, 0.35),
+    0 40px 120px -90px rgba(0, 0, 0, 1);
+}
+
+.tablet img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.tablet-scroll {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.tablet figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tablet figcaption .mono {
+  color: var(--moss);
+  font-size: 12px;
+  flex: none;
+}
+
+.tablet figcaption b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* ---------- footer link ---------- */
+.foot-link {
+  color: var(--moss-hover);
+  font-size: 13px;
+}
+
+.foot-link:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .tablet {
+    padding: 10px;
+  }
+
+  .tablet figcaption {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tablet-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tablet-scroll img {
+    width: 720px;
+    max-width: none;
+  }
+}

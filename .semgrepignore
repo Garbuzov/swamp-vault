@@ -1,0 +1,16 @@
+# Scope of the SAST step (semgrep) in scripts/quality.mjs. Gitignore syntax.
+# The shipped code is src/ and server/src/; everything below is generated,
+# vendored, or local tooling that never reaches a release.
+
+dist/
+coverage/
+node_modules/
+test-results/
+playwright-report/
+
+# Local harnesses and design scratch. Scanned findings here are noise: they are
+# not shipped, and the e2e suite intentionally registers throwaway accounts.
+e2e/
+sandbox/
+design/
+.shot/

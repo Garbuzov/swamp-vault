@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vault
+      POSTGRES_USER: vault
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vault-dev-password}
+    ports:
+      - '5432:5432'
+    volumes:
+      # postgres 18+ expects the mount at /var/lib/postgresql, not .../data
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vault -d vault']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  server:
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://vault:${POSTGRES_PASSWORD:-vault-dev-password}@postgres:5432/vault
+      # bootstrap account, created only while the users table is empty
+      VAULT_USER: ${VAULT_USER:-admin}
+      VAULT_PASSWORD: ${VAULT_PASSWORD:-vault-dev-password}
+      # self-registration is off by default; set true to allow new accounts
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
+      # comma-separated usernames allowed to self-register (empty = no allowlist)
+      ALLOWED_USERS: ${ALLOWED_USERS:-}
+      # HIBP breach check (on by default)
+      HIBP_ENABLED: ${HIBP_ENABLED:-true}
+      # local dev runs on plain http; set true in production (behind TLS)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      # false here: this port is published directly, nothing sits in front of it
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      PORT: '4000'
+      HOST: 0.0.0.0
+    ports:
+      - '4000:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
